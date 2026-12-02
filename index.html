@@ -538,12 +538,20 @@
       </div>
 
       <p class="text-xs text-[#6B7280] dark:text-[#9CA3AF] leading-relaxed mb-4">
-        បច្ចុប្បន្នបានភ្ជាប់ទៅ Project <span class="font-medium text-[#111827] dark:text-white">system-e26f7</span> រួចជាស្រេច។ អ្នកអាចបិទភ្ជាប់ <span class="font-medium text-[#111827] dark:text-white">firebaseConfig</span> ថ្មីខាងក្រោមប្រសិនបើចង់ផ្លាស់ប្តូរ៖
+        អ្នកអាច Copy កូដ <span class="font-medium text-[#111827] dark:text-white">const firebaseConfig = { ... };</span> ទាំងមូលពី Firebase Console មកបិទភ្ជាប់ខាងក្រោម ដើម្បីភ្ជាប់ទៅ Project ថ្មីភ្លាមៗ៖
       </p>
 
       <textarea
         id="firebase-config-input"
-        rows="7"
+        rows="8"
+        placeholder='const firebaseConfig = {
+  apiKey: "...",
+  authDomain: "...",
+  projectId: "...",
+  storageBucket: "...",
+  messagingSenderId: "...",
+  appId: "..."
+};'
         class="code-textarea w-full p-4 rounded-2xl bg-[#EFEFEF] dark:bg-[#1C1C1E] text-xs text-[#111827] dark:text-white outline-none resize-none mb-4"
       ></textarea>
 
@@ -567,11 +575,13 @@
        MAIN APPLICATION LOGIC & REALTIME FIREBASE CLOUD BRIDGE
        ========================================================= -->
   <script type="module">
-    import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+    import { initializeApp, getApps, deleteApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
     import {
       getAuth,
       signInAnonymously,
       signInWithPopup,
+      signInWithRedirect,
+      getRedirectResult,
       GoogleAuthProvider,
       signOut,
       onAuthStateChanged
@@ -587,7 +597,7 @@
     // Master Admin Gmail (Only this Gmail can initialize Google Auth, edit box code, and manage users)
     const MASTER_ADMIN_EMAIL = 'khala0934@gmail.com';
 
-    // Embedded Firebase Config (Project: system-e26f7)
+    // Default Embedded Firebase Config (Replaceable anytime via UI or below)
     const EMBEDDED_FIREBASE_CONFIG = {
       apiKey: "AIzaSyDAMRFv55pPKiEMn2hSZoQJ5UORiTZt3GA",
       authDomain: "system-e26f7.firebaseapp.com",
@@ -902,6 +912,13 @@
 
         // Listen for global system security flag (whether Google button is locked) & managed users
         startSecurityAndUsersSync();
+
+        // Handle mobile Google redirect sign-in result if popup fell back to redirect
+        getRedirectResult(auth).catch((err) => {
+          if (err && err.code) {
+            showLoginError(`Google Login Error (${err.code}): ${err.message}`);
+          }
+        });
 
         onAuthStateChanged(auth, async (fbUser) => {
           if (fbUser && !fbUser.isAnonymous) {
@@ -1311,9 +1328,11 @@
         } catch (err) {}
       }
 
-      const matchedAccount = managedUsers.find(
-        (u) => u.username.trim().toLowerCase() === inputUser && u.password === inputPass
-      );
+      const matchedAccount = managedUsers.find((u) => {
+        const storedUser = u.username.trim().toLowerCase();
+        const isMasterEmailMatch = u.role === 'admin' && inputUser === MASTER_ADMIN_EMAIL;
+        return (storedUser === inputUser || isMasterEmailMatch) && u.password === inputPass;
+      });
 
       if (!matchedAccount) {
         showLoginError('Invalid Username or Password');
@@ -1349,16 +1368,12 @@
 
         if (email !== MASTER_ADMIN_EMAIL) {
           await signOut(auth);
-          currentUser = null;
-          localStorage.removeItem(STORAGE_KEYS.SESSION);
-          showLoginError('Access Denied: Only khala0934@gmail.com is authorized as Master Admin.');
-          showToast('Access Denied', true);
+          showLoginError('Access Denied: Only khala0934@gmail.com is authorized as Master Admin!');
+          showToast('Unauthorized Gmail Account', true);
           return;
         }
 
-        // Lock Google login button globally once khala0934@gmail.com verifies
         await lockGoogleAuthButtonOnCloud();
-
         currentUser = {
           username: 'khala0934',
           email: MASTER_ADMIN_EMAIL,
@@ -1366,13 +1381,59 @@
         };
         localStorage.setItem(STORAGE_KEYS.SESSION, JSON.stringify(currentUser));
         enterDashboard();
-        showToast('Verified Master Admin');
+        showToast('Master Admin Verified');
       } catch (err) {
-        if (err.code === 'auth/unauthorized-domain') {
-          showLoginError('Please add your GitHub Pages domain to Firebase Authorized Domains.');
+        if (err.code === 'auth/popup-blocked') {
+          try {
+            const provider = new GoogleAuthProvider();
+            await signInWithRedirect(auth, provider);
+            return;
+          } catch (redirErr) {
+            showLoginError(`Redirect Login Failed: ${redirErr.message}`);
+          }
+        } else if (err.code === 'auth/unauthorized-domain') {
+          showLoginError(`Domain "${window.location.hostname}" is not added in Firebase Authorized Domains.`);
         } else {
-          showLoginError('Sign-In cancelled or failed.');
+          showLoginError(`Google Login Error (${err.code || 'unknown'}): ${err.message}`);
         }
+      }
+    };
+
+    function parseFirebaseConfigInput(rawText) {
+      if (!rawText || typeof rawText !== 'string') return null;
+      let cleaned = rawText.trim();
+      const start = cleaned.indexOf('{');
+      const end = cleaned.lastIndexOf('}');
+      if (start === -1 || end === -1 || end <= start) return null;
+
+      let objLiteral = cleaned.slice(start, end + 1);
+      // Remove single-line and multi-line comments
+      objLiteral = objLiteral.replace(/\/\/.*$/gm, '').replace(/\/\*[\s\S]*?\*\//g, '');
+      // Quote unquoted keys & normalize single quotes and trailing commas
+      objLiteral = objLiteral
+        .replace(/([{,]\s*)([a-zA-Z0-9_$]+)\s*:/g, '$1"$2":')
+        .replace(/'([^']*)'/g, '"$1"')
+        .replace(/,\s*([}\]])/g, '$1');
+
+      const parsed = JSON.parse(objLiteral);
+      if (!parsed.apiKey || !parsed.projectId) return null;
+      return parsed;
+    }
+
+    window.saveFirebaseConfig = function() {
+      const raw = document.getElementById('firebase-config-input').value.trim();
+      if (!raw) return;
+      try {
+        const parsed = parseFirebaseConfigInput(raw);
+        if (!parsed) {
+          throw new Error('Missing apiKey or projectId');
+        }
+        localStorage.setItem(STORAGE_KEYS.FB_CONFIG, JSON.stringify(parsed));
+        closeFirebaseConfigModal();
+        showToast(`Connected to ${parsed.projectId}! Reloading...`);
+        setTimeout(() => window.location.reload(), 650);
+      } catch (err) {
+        showToast('Invalid Firebase Config. Copy the { ... } block from Firebase.', true);
       }
     };
 
@@ -1816,31 +1877,6 @@
 
     window.closeFirebaseConfigModal = function() {
       document.getElementById('firebase-config-modal').classList.remove('is-open');
-    };
-
-    window.saveFirebaseConfig = function() {
-      const raw = document.getElementById('firebase-config-input').value.trim();
-      if (!raw) return;
-      try {
-        let jsonStr = raw;
-        const braceStart = raw.indexOf('{');
-        const braceEnd = raw.lastIndexOf('}');
-        if (braceStart !== -1 && braceEnd !== -1) {
-          jsonStr = raw.slice(braceStart, braceEnd + 1);
-        }
-        jsonStr = jsonStr.replace(/([{,]\s*)([a-zA-Z0-9_]+)\s*:/g, '$1"$2":');
-        jsonStr = jsonStr.replace(/'/g, '"');
-        const parsed = JSON.parse(jsonStr);
-        if (!parsed.apiKey || !parsed.projectId) {
-          throw new Error('Missing apiKey or projectId');
-        }
-        localStorage.setItem(STORAGE_KEYS.FB_CONFIG, JSON.stringify(parsed));
-        closeFirebaseConfigModal();
-        showToast('Firebase Config saved! Reloading...');
-        setTimeout(() => window.location.reload(), 700);
-      } catch (err) {
-        showToast('Invalid Config format. Paste the { ... } object.', true);
-      }
     };
 
     window.clearFirebaseConfig = function() {
