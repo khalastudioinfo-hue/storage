@@ -1,0 +1,2205 @@
+<!DOCTYPE html>
+<html lang="km">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Smart Media Digital — Cloud Workspace & Inventory</title>
+
+  <!-- Google Fonts: Inter & Kantumruy Pro -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Kantumruy+Pro:wght@400;500;600&display=swap" rel="stylesheet" />
+
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['"Inter"', '"Kantumruy Pro"', 'sans-serif'],
+          },
+          colors: {
+            brand: {
+              sky: '#0084FF',
+              cardLight: '#EFEFEF',
+              surfaceLight: '#F5F5F7',
+              cardDark: '#1C1C1E',
+              surfaceDark: '#141414',
+            }
+          }
+        }
+      }
+    };
+  </script>
+
+  <style>
+    /* Strict Minimalist Apple / Material Design Tokens */
+    :root {
+      --bg-page: #FFFFFF;
+      --bg-card: #EFEFEF;
+      --bg-input: #FFFFFF;
+      --text-primary: #111827;
+      --text-secondary: #6B7280;
+      --accent: #0084FF;
+      --border-subtle: #E5E7EB;
+    }
+
+    html.dark {
+      --bg-page: #000000;
+      --bg-card: #1C1C1E;
+      --bg-input: #141414;
+      --text-primary: #FFFFFF;
+      --text-secondary: #9CA3AF;
+      --accent: #FFFFFF;
+      --border-subtle: #2C2C2E;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      background-color: var(--bg-page);
+      color: var(--text-primary);
+      font-family: 'Inter', 'Kantumruy Pro', sans-serif;
+      margin: 0;
+      padding: 0;
+      transition: background-color 0.2s ease, color 0.2s ease;
+    }
+
+    /* Clean Flat Card Styling */
+    .flat-card {
+      background-color: var(--bg-card);
+      border-radius: 24px;
+      transition: opacity 0.15s ease, background-color 0.2s ease;
+    }
+
+    .flat-card:active {
+      opacity: 0.85;
+    }
+
+    .pill-input {
+      background-color: var(--bg-input);
+      color: var(--text-primary);
+      border-radius: 9999px;
+      border: 1px solid transparent;
+      outline: none;
+      transition: background-color 0.2s ease;
+    }
+
+    .pill-input::placeholder {
+      color: #9CA3AF;
+    }
+
+    /* Custom Scrollbar for Editor & Workspaces */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: transparent;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: rgba(156, 163, 175, 0.35);
+      border-radius: 9999px;
+    }
+
+    /* Monospace font ONLY inside the code textarea */
+    .code-textarea {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      line-height: 1.55;
+      tab-size: 2;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col antialiased selection:bg-neutral-300 dark:selection:bg-neutral-700">
+
+  <!-- Toast Notification Banner (Replaces alert) -->
+  <div id="toast-banner" class="fixed bottom-6 left-1/2 -translate-x-1/2 z-[100] hidden items-center gap-2.5 px-5 py-3 rounded-full text-sm font-medium bg-[#111827] text-white dark:bg-white dark:text-black transition-opacity duration-200">
+    <span id="toast-dot" class="w-2 h-2 rounded-full bg-[#0084FF] dark:bg-black"></span>
+    <span id="toast-message">Action completed</span>
+  </div>
+
+  <!-- =========================================================
+       PAGE 1: ADMIN LOGIN VIEW ("Make Sure You Are Admin")
+       ========================================================= -->
+  <main id="page-login" class="flex-1 flex flex-col items-center justify-center px-4 py-10 relative">
+    <!-- Top Right Subtle Theme & Firebase Setup Controls on Login -->
+    <div class="fixed top-5 right-5 flex items-center gap-2.5">
+      <button onclick="openFirebaseConfigModal()" title="Firebase Connection Settings" class="h-10 px-4 rounded-full bg-[#EFEFEF] dark:bg-[#1C1C1E] text-xs font-medium text-[#111827] dark:text-white flex items-center gap-2">
+        <span id="firebase-status-dot-login" class="w-2 h-2 rounded-full bg-amber-500"></span>
+        <span id="firebase-status-label-login">Demo Mode</span>
+      </button>
+      <button onclick="toggleTheme()" aria-label="Toggle Theme" class="w-10 h-10 rounded-full bg-[#EFEFEF] dark:bg-[#1C1C1E] flex items-center justify-center text-[#111827] dark:text-white">
+        <svg class="w-5 h-5 dark:hidden" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="12" cy="12" r="4"></circle>
+          <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"></path>
+        </svg>
+        <svg class="w-5 h-5 hidden dark:block" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"></path>
+        </svg>
+      </button>
+    </div>
+
+    <!-- Centered Login Heading & Card matching Wireframe Page 1 -->
+    <div class="w-full max-w-[380px] flex flex-col items-center">
+      <h1 class="text-2xl sm:text-[26px] font-medium tracking-tight text-center mb-7 text-[#111827] dark:text-white">
+        Make Sure You Are Admin
+      </h1>
+
+      <div class="w-full bg-[#EFEFEF] dark:bg-[#1C1C1E] rounded-[28px] p-7 sm:p-8 flex flex-col items-center">
+        <h2 class="text-[17px] font-medium mb-6 text-[#111827] dark:text-white">
+          Sign account
+        </h2>
+
+        <form id="login-form" onsubmit="handleCredentialLogin(event)" class="w-full flex flex-col gap-3.5">
+          <input
+            id="login-username"
+            type="text"
+            autocomplete="username"
+            placeholder="Username (khala0934)"
+            required
+            class="pill-input w-full h-12 px-5 text-sm font-normal"
+          />
+          <input
+            id="login-password"
+            type="password"
+            autocomplete="current-password"
+            placeholder="Fast Passcode / Password"
+            required
+            class="pill-input w-full h-12 px-5 text-sm font-normal"
+          />
+
+          <div class="flex items-center justify-between px-2 text-xs text-[#6B7280] dark:text-[#9CA3AF]">
+            <label class="flex items-center gap-2 cursor-pointer select-none">
+              <input id="remember-fast-login" type="checkbox" checked class="rounded accent-[#0084FF] dark:accent-white" />
+              <span>Remember Fast Login</span>
+            </label>
+            <button
+              type="button"
+              onclick="quickFillFastAdmin()"
+              class="font-medium text-[#0084FF] dark:text-white hover:underline"
+            >
+              ⚡ Fast Fill
+            </button>
+          </div>
+
+          <button
+            type="submit"
+            class="w-full h-12 mt-0.5 rounded-full bg-[#0084FF] dark:bg-white text-white dark:text-black text-sm font-medium transition-opacity active:opacity-80"
+          >
+            Sign In
+          </button>
+        </form>
+
+        <!-- Saved 1-Click Fast PIN / Re-entry Pill (Appears when Remember Fast Login is active) -->
+        <div id="saved-fast-login-box" class="hidden w-full mt-3 pt-3 border-t border-[#E5E7EB] dark:border-[#2C2C2E]">
+          <button
+            type="button"
+            onclick="triggerSavedFastLogin()"
+            class="w-full h-10 rounded-full bg-white/80 dark:bg-[#141414] text-xs font-medium text-[#111827] dark:text-white flex items-center justify-center gap-2 transition-opacity active:opacity-80"
+          >
+            <span>⚡ Fast Unlock as <strong>khala0934</strong></span>
+          </button>
+        </div>
+
+        <div class="my-4 text-xs font-medium text-[#6B7280] dark:text-[#9CA3AF]">
+          or
+        </div>
+
+        <!-- Continue with Google Pill Button -->
+        <button
+          type="button"
+          onclick="handleGoogleLogin()"
+          class="w-full h-12 rounded-full bg-white dark:bg-[#141414] text-[#111827] dark:text-white text-sm font-medium flex items-center justify-center gap-3 transition-opacity active:opacity-80"
+        >
+          <!-- Clean Google G SVG -->
+          <svg class="w-4 h-4" viewBox="0 0 24 24">
+            <path fill="#4285F4" d="M23.745 12.27c0-.7-.06-1.4-.19-2.07H12v4.51h6.6c-.29 1.52-1.14 2.82-2.4 3.68v3.05h3.88c2.27-2.09 3.665-5.17 3.665-9.17Z"/>
+            <path fill="#34A853" d="M12 24c3.24 0 5.95-1.08 7.93-2.91l-3.88-3.05c-1.08.72-2.45 1.16-4.05 1.16-3.12 0-5.77-2.11-6.72-4.96H1.29v3.14C3.26 21.3 7.31 24 12 24Z"/>
+            <path fill="#FBBC05" d="M5.28 14.24c-.24-.72-.38-1.49-.38-2.24s.14-1.52.38-2.24V6.62H1.29C.47 8.24 0 10.06 0 12s.47 3.76 1.29 5.38l3.99-3.14Z"/>
+            <path fill="#EA4335" d="M12 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C17.95 1.19 15.24 0 12 0 7.31 0 3.26 2.7 1.29 6.62l3.99 3.14c.95-2.85 3.6-4.96 6.72-4.96Z"/>
+          </svg>
+          <span>Continue with Google</span>
+        </button>
+
+        <!-- Access Denied Alert Banner inside Login Card -->
+        <div id="login-error-box" class="hidden w-full mt-3.5 px-4 py-2.5 rounded-2xl bg-red-500/10 text-red-600 dark:text-red-400 text-xs font-medium text-center">
+        </div>
+      </div>
+
+      <p class="mt-5 text-xs text-center text-[#6B7280] dark:text-[#9CA3AF]">
+        Authorized Admin Only: <span class="font-medium text-[#111827] dark:text-white">khala0934@gmail.com</span> (Username: <span class="font-medium text-[#111827] dark:text-white">khala0934</span>)
+      </p>
+    </div>
+  </main>
+
+  <!-- =========================================================
+       PAGE 2: MAIN DASHBOARD ("Welcome to Smart Media Digital")
+       ========================================================= -->
+  <section id="page-dashboard" class="hidden flex-1 flex-col min-h-screen relative">
+    <!-- Top-Right Utility Bar matching Wireframe Page 2 -->
+    <header class="w-full px-5 sm:px-8 pt-5 pb-2 flex items-center justify-between">
+      <div class="flex items-center gap-2">
+        <button onclick="openFirebaseConfigModal()" class="h-9 px-3.5 rounded-full bg-[#EFEFEF] dark:bg-[#1C1C1E] text-xs font-medium flex items-center gap-2 text-[#111827] dark:text-white">
+          <span id="firebase-status-dot-dash" class="w-2 h-2 rounded-full bg-amber-500"></span>
+          <span id="firebase-status-label-dash">Local Vault</span>
+        </button>
+      </div>
+
+      <div class="flex items-center gap-2.5 relative">
+        <!-- Sun/Moon Theme Toggle Button -->
+        <button onclick="toggleTheme()" aria-label="Toggle Theme" class="w-10 h-10 rounded-full bg-[#EFEFEF] dark:bg-[#1C1C1E] flex items-center justify-center text-[#111827] dark:text-white">
+          <svg class="w-5 h-5 dark:hidden" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="4"></circle>
+            <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"></path>
+          </svg>
+          <svg class="w-5 h-5 hidden dark:block" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"></path>
+          </svg>
+        </button>
+
+        <!-- Admin User Profile Button -->
+        <button onclick="toggleProfileMenu()" id="profile-menu-btn" aria-label="Admin Profile" class="w-10 h-10 rounded-full bg-[#EFEFEF] dark:bg-[#1C1C1E] flex items-center justify-center text-[#111827] dark:text-white">
+          <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="10"></circle>
+            <circle cx="12" cy="10" r="3"></circle>
+            <path d="M7 20.662V19a2 2 0 0 1 2-2h6a2 2 0 0 1 2 2v1.662"></path>
+          </svg>
+        </button>
+
+        <!-- Admin Dropdown Menu -->
+        <div id="profile-dropdown" class="hidden absolute right-0 top-12 w-64 rounded-[22px] bg-[#EFEFEF] dark:bg-[#1C1C1E] p-3 z-40 border border-[#E5E7EB] dark:border-[#2C2C2E]">
+          <div class="px-3 py-2.5 border-b border-[#E5E7EB] dark:border-[#2C2C2E]">
+            <p id="admin-display-name" class="text-sm font-semibold text-[#111827] dark:text-white truncate">khala0934</p>
+            <p id="admin-display-email" class="text-xs text-[#6B7280] dark:text-[#9CA3AF] truncate">khala0934@gmail.com</p>
+          </div>
+          <div class="pt-2 flex flex-col gap-1">
+            <button onclick="openFastPassModal(); toggleProfileMenu(false);" class="w-full text-left px-3 py-2.5 rounded-xl text-xs font-medium text-[#111827] dark:text-white hover:bg-white/60 dark:hover:bg-white/10">
+              Fast Passcode &amp; PIN Settings
+            </button>
+            <button onclick="openFirebaseConfigModal(); toggleProfileMenu(false);" class="w-full text-left px-3 py-2.5 rounded-xl text-xs font-medium text-[#111827] dark:text-white hover:bg-white/60 dark:hover:bg-white/10">
+              Firebase Setup &amp; Sync
+            </button>
+            <button onclick="exportFullGitHubPackage(); toggleProfileMenu(false);" class="w-full text-left px-3 py-2.5 rounded-xl text-xs font-medium text-[#0084FF] dark:text-white hover:bg-white/60 dark:hover:bg-white/10">
+              Export Full GitHub Package
+            </button>
+            <button onclick="handleLogout()" class="w-full text-left px-3 py-2.5 rounded-xl text-xs font-medium text-red-600 dark:text-red-400 hover:bg-white/60 dark:hover:bg-white/10">
+              Sign Out
+            </button>
+          </div>
+        </div>
+      </div>
+    </header>
+
+    <!-- Main Centered Content matching Wireframe Page 2 -->
+    <div class="flex-1 flex flex-col items-center justify-center px-4 sm:px-8 py-8">
+      <div class="w-full max-w-[740px] flex flex-col items-center">
+        <h1 class="text-2xl sm:text-[28px] font-medium tracking-tight text-center mb-10 text-[#111827] dark:text-white">
+          Welcome to Smart Media Digital
+        </h1>
+
+        <!-- 3x2 Grid of Rounded Square Module Cards -->
+        <div id="modules-grid" class="w-full grid grid-cols-2 sm:grid-cols-3 gap-4 sm:gap-5">
+          <!-- Cards dynamically injected here -->
+        </div>
+
+        <p class="mt-8 text-xs text-center text-[#6B7280] dark:text-[#9CA3AF]">
+          ចុចលើប្រអប់នីមួយៗដើម្បីបើកកម្មវិធី ឬចុច <span class="font-medium text-[#111827] dark:text-white">Edit</span> នៅជ្រុងខាងលើប្រអប់ដើម្បីកែប្រែកូដផ្ទាល់
+        </p>
+      </div>
+    </div>
+  </section>
+
+  <!-- =========================================================
+       MODAL 1: LIVE MODULE APP WORKSPACE (Runs the Box's Code)
+       ========================================================= -->
+  <div id="module-runner-modal" class="fixed inset-0 z-50 hidden bg-black/40 dark:bg-black/75 backdrop-blur-xs flex items-center justify-center p-2 sm:p-6">
+    <div class="w-full max-w-5xl h-[92vh] bg-white dark:bg-[#000000] rounded-[28px] border border-[#E5E7EB] dark:border-[#2C2C2E] flex flex-col overflow-hidden">
+      <!-- Runner Header -->
+      <div class="px-5 sm:px-6 py-4 bg-[#F5F5F7] dark:bg-[#141414] border-b border-[#E5E7EB] dark:border-[#2C2C2E] flex items-center justify-between gap-3">
+        <div class="flex items-center gap-3 min-w-0">
+          <div id="runner-icon-box" class="w-10 h-10 rounded-2xl bg-[#EFEFEF] dark:bg-[#1C1C1E] flex items-center justify-center shrink-0 text-[#111827] dark:text-white"></div>
+          <div class="min-w-0">
+            <h2 id="runner-title" class="text-base sm:text-lg font-semibold truncate text-[#111827] dark:text-white">Module Title</h2>
+            <p class="text-xs text-[#6B7280] dark:text-[#9CA3AF] truncate">Smart Media Digital Live Workspace</p>
+          </div>
+        </div>
+
+        <div class="flex items-center gap-2 shrink-0">
+          <button onclick="switchRunnerToEditor()" class="h-10 px-4 rounded-full bg-[#EFEFEF] dark:bg-[#1C1C1E] text-xs sm:text-sm font-medium text-[#111827] dark:text-white">
+            Edit Module
+          </button>
+          <button onclick="closeModuleRunner()" aria-label="Close Workspace" class="w-10 h-10 rounded-full bg-[#EFEFEF] dark:bg-[#1C1C1E] flex items-center justify-center text-[#111827] dark:text-white">
+            <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M18 6 6 18M6 6l12 12"></path>
+            </svg>
+          </button>
+        </div>
+      </div>
+
+      <!-- Sandboxed Live Iframe executing the Box's HTML/CSS/JS with Firestore Bridge -->
+      <div class="flex-1 w-full bg-white dark:bg-[#000000] relative">
+        <iframe id="module-runner-iframe" title="Module Live App" class="w-full h-full border-0"></iframe>
+      </div>
+    </div>
+  </div>
+
+  <!-- =========================================================
+       MODAL 2: ONLINE SOURCE CODE EDITOR FOR EACH BOX
+       ========================================================= -->
+  <div id="source-editor-modal" class="fixed inset-0 z-50 hidden bg-black/50 dark:bg-black/80 flex items-center justify-center p-2 sm:p-5">
+    <div class="w-full max-w-6xl h-[94vh] bg-white dark:bg-[#000000] rounded-[28px] border border-[#E5E7EB] dark:border-[#2C2C2E] flex flex-col overflow-hidden">
+      <!-- Editor Top Toolbar -->
+      <div class="px-5 py-3.5 bg-[#F5F5F7] dark:bg-[#141414] border-b border-[#E5E7EB] dark:border-[#2C2C2E] flex flex-wrap items-center justify-between gap-3">
+        <div class="flex items-center gap-3">
+          <span class="px-3 py-1 rounded-full bg-[#0084FF]/10 text-[#0084FF] dark:bg-white/15 dark:text-white text-xs font-medium">
+            Online Source Editor
+          </span>
+          <h3 id="editor-heading" class="text-sm sm:text-base font-semibold text-[#111827] dark:text-white">
+            Editing Module
+          </h3>
+        </div>
+
+        <div class="flex items-center gap-2 flex-wrap">
+          <button onclick="runLivePreviewInEditor()" class="h-9 px-4 rounded-full bg-[#EFEFEF] dark:bg-[#1C1C1E] text-xs font-medium text-[#111827] dark:text-white">
+            Refresh Preview
+          </button>
+          <button onclick="resetCurrentModuleDefault()" class="h-9 px-4 rounded-full bg-[#EFEFEF] dark:bg-[#1C1C1E] text-xs font-medium text-[#6B7280] dark:text-[#9CA3AF]">
+            Reset Default
+          </button>
+          <button onclick="deleteCurrentModule()" id="delete-module-btn" class="hidden h-9 px-4 rounded-full bg-red-500/10 text-red-600 dark:text-red-400 text-xs font-medium">
+            Delete Box
+          </button>
+          <button onclick="saveAndPublishModule()" class="h-9 px-5 rounded-full bg-[#0084FF] dark:bg-white text-white dark:text-black text-xs font-semibold">
+            Save &amp; Publish
+          </button>
+          <button onclick="closeSourceEditor()" aria-label="Close Editor" class="w-9 h-9 rounded-full bg-[#EFEFEF] dark:bg-[#1C1C1E] flex items-center justify-center text-[#111827] dark:text-white">
+            <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M18 6 6 18M6 6l12 12"></path>
+            </svg>
+          </button>
+        </div>
+      </div>
+
+      <!-- Module Card Metadata Bar (Title & Icon Picker) -->
+      <div class="px-5 py-3 bg-white dark:bg-[#000000] border-b border-[#E5E7EB] dark:border-[#2C2C2E] flex flex-wrap items-center gap-4">
+        <div class="flex items-center gap-2 flex-1 min-w-[200px]">
+          <label for="editor-card-title" class="text-xs font-medium text-[#6B7280] dark:text-[#9CA3AF] shrink-0">Box Title:</label>
+          <input id="editor-card-title" type="text" class="h-9 px-3.5 rounded-full bg-[#EFEFEF] dark:bg-[#1C1C1E] text-xs font-medium text-[#111827] dark:text-white w-full max-w-[220px] outline-none" />
+        </div>
+
+        <div class="flex items-center gap-2 overflow-x-auto py-1">
+          <span class="text-xs font-medium text-[#6B7280] dark:text-[#9CA3AF] shrink-0">Box Icon:</span>
+          <div id="icon-picker-row" class="flex items-center gap-1.5">
+            <!-- Icon options injected via JS -->
+          </div>
+        </div>
+      </div>
+
+      <!-- Mobile Tab Switcher (Code vs Live Preview) -->
+      <div class="flex md:hidden border-b border-[#E5E7EB] dark:border-[#2C2C2E] bg-[#F5F5F7] dark:bg-[#141414]">
+        <button onclick="setEditorMobileTab('code')" id="tab-btn-code" class="flex-1 py-2.5 text-xs font-semibold text-[#0084FF] dark:text-white border-b-2 border-[#0084FF] dark:border-white">
+          Source Code
+        </button>
+        <button onclick="setEditorMobileTab('preview')" id="tab-btn-preview" class="flex-1 py-2.5 text-xs font-medium text-[#6B7280] dark:text-[#9CA3AF]">
+          Live Preview
+        </button>
+      </div>
+
+      <!-- Split-Pane Source Code & Live Output -->
+      <div class="flex-1 grid grid-cols-1 md:grid-cols-2 overflow-hidden">
+        <!-- Left Pane: Editable HTML/CSS/JS Source -->
+        <div id="editor-code-pane" class="flex flex-col h-full border-r border-[#E5E7EB] dark:border-[#2C2C2E] bg-[#FAFAFA] dark:bg-[#0D0D0D]">
+          <div class="px-4 py-2 text-[11px] font-medium text-[#6B7280] dark:text-[#9CA3AF] border-b border-[#E5E7EB] dark:border-[#2C2C2E] flex items-center justify-between">
+            <span>HTML / CSS / JavaScript Source</span>
+            <span>Auto-connected to SmartDB Cloud</span>
+          </div>
+          <textarea
+            id="editor-source-textarea"
+            spellcheck="false"
+            class="code-textarea flex-1 w-full p-4 bg-transparent text-xs text-[#111827] dark:text-[#F3F4F6] resize-none outline-none"
+            placeholder="Write your module HTML, CSS, and JS here..."
+          ></textarea>
+        </div>
+
+        <!-- Right Pane: Live Preview -->
+        <div id="editor-preview-pane" class="hidden md:flex flex-col h-full bg-white dark:bg-[#000000]">
+          <div class="px-4 py-2 text-[11px] font-medium text-[#6B7280] dark:text-[#9CA3AF] border-b border-[#E5E7EB] dark:border-[#2C2C2E] flex items-center justify-between">
+            <span>Live Interactive Preview</span>
+            <span>Realtime Sandbox</span>
+          </div>
+          <iframe id="editor-preview-iframe" title="Editor Live Preview" class="flex-1 w-full border-0"></iframe>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- =========================================================
+       MODAL 3: ADD NEW CARD MODAL ("Add card" Box)
+       ========================================================= -->
+  <div id="add-card-modal" class="fixed inset-0 z-50 hidden bg-black/45 dark:bg-black/75 flex items-center justify-center p-4">
+    <div class="w-full max-w-md bg-white dark:bg-[#141414] rounded-[28px] p-6 sm:p-7 border border-[#E5E7EB] dark:border-[#2C2C2E]">
+      <div class="flex items-center justify-between mb-5">
+        <h3 class="text-lg font-semibold text-[#111827] dark:text-white">Add New Module Card</h3>
+        <button onclick="closeAddCardModal()" class="w-9 h-9 rounded-full bg-[#EFEFEF] dark:bg-[#1C1C1E] flex items-center justify-center text-[#111827] dark:text-white">
+          <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M18 6 6 18M6 6l12 12"></path>
+          </svg>
+        </button>
+      </div>
+
+      <form onsubmit="handleCreateNewCard(event)" class="flex flex-col gap-4">
+        <div>
+          <label class="block text-xs font-medium text-[#6B7280] dark:text-[#9CA3AF] mb-1.5">Card Name</label>
+          <input id="new-card-title" type="text" required placeholder="ឧ. Purchase Orders ឬ Reports" class="w-full h-11 px-4 rounded-2xl bg-[#EFEFEF] dark:bg-[#1C1C1E] text-sm text-[#111827] dark:text-white outline-none" />
+        </div>
+
+        <div>
+          <label class="block text-xs font-medium text-[#6B7280] dark:text-[#9CA3AF] mb-1.5">Choose Icon</label>
+          <div id="new-card-icons" class="grid grid-cols-6 gap-2"></div>
+        </div>
+
+        <div>
+          <label class="block text-xs font-medium text-[#6B7280] dark:text-[#9CA3AF] mb-1.5">Starter Template</label>
+          <select id="new-card-template" class="w-full h-11 px-4 rounded-2xl bg-[#EFEFEF] dark:bg-[#1C1C1E] text-sm text-[#111827] dark:text-white outline-none">
+            <option value="crud">Data Table &amp; Records Manager (CRUD)</option>
+            <option value="blank">Clean Blank Canvas (Custom Code)</option>
+          </select>
+        </div>
+
+        <div class="flex items-center justify-end gap-2 mt-2">
+          <button type="button" onclick="closeAddCardModal()" class="h-11 px-5 rounded-full bg-[#EFEFEF] dark:bg-[#1C1C1E] text-xs font-medium text-[#111827] dark:text-white">
+            Cancel
+          </button>
+          <button type="submit" class="h-11 px-6 rounded-full bg-[#0084FF] dark:bg-white text-white dark:text-black text-xs font-semibold">
+            Create &amp; Edit Code
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- =========================================================
+       MODAL 4: FIREBASE CONFIGURATION SETUP (For GitHub Pages)
+       ========================================================= -->
+  <div id="firebase-config-modal" class="fixed inset-0 z-50 hidden bg-black/45 dark:bg-black/75 flex items-center justify-center p-4">
+    <div class="w-full max-w-lg bg-white dark:bg-[#141414] rounded-[28px] p-6 sm:p-7 border border-[#E5E7EB] dark:border-[#2C2C2E]">
+      <div class="flex items-center justify-between mb-4">
+        <h3 class="text-lg font-semibold text-[#111827] dark:text-white">Firebase Cloud Connection</h3>
+        <button onclick="closeFirebaseConfigModal()" class="w-9 h-9 rounded-full bg-[#EFEFEF] dark:bg-[#1C1C1E] flex items-center justify-center text-[#111827] dark:text-white">
+          <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M18 6 6 18M6 6l12 12"></path>
+          </svg>
+        </button>
+      </div>
+
+      <p class="text-xs text-[#6B7280] dark:text-[#9CA3AF] leading-relaxed mb-4">
+        បិទភ្ជាប់ <span class="font-medium text-[#111827] dark:text-white">firebaseConfig</span> (JSON ឬ JS Object) ពី Firebase Console របស់អ្នក ដើម្បីរក្សាទុកទិន្នន័យស្តុក អតិថិជន និងកូដដែលបានកែប្រែទៅលើ Cloud ពិតប្រាកដសម្រាប់ GitHub Pages។
+      </p>
+
+      <textarea
+        id="firebase-config-input"
+        rows="7"
+        placeholder='{
+  "apiKey": "AIzaSy...",
+  "authDomain": "your-project.firebaseapp.com",
+  "projectId": "your-project",
+  "storageBucket": "your-project.appspot.com",
+  "messagingSenderId": "123456789",
+  "appId": "1:123456789:web:abcdef"
+}'
+        class="code-textarea w-full p-4 rounded-2xl bg-[#EFEFEF] dark:bg-[#1C1C1E] text-xs text-[#111827] dark:text-white outline-none resize-none mb-4"
+      ></textarea>
+
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <button type="button" onclick="clearFirebaseConfig()" class="h-10 px-4 rounded-full bg-[#EFEFEF] dark:bg-[#1C1C1E] text-xs font-medium text-red-600 dark:text-red-400">
+          Disconnect / Reset
+        </button>
+        <div class="flex items-center gap-2">
+          <button type="button" onclick="closeFirebaseConfigModal()" class="h-10 px-4 rounded-full bg-[#EFEFEF] dark:bg-[#1C1C1E] text-xs font-medium text-[#111827] dark:text-white">
+            Close
+          </button>
+          <button type="button" onclick="saveFirebaseConfig()" class="h-10 px-5 rounded-full bg-[#0084FF] dark:bg-white text-white dark:text-black text-xs font-semibold">
+            Connect Firebase
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- =========================================================
+       MODAL 5: FAST PASSCODE & PIN CUSTOMIZATION MODAL
+       ========================================================= -->
+  <div id="fast-pass-modal" class="fixed inset-0 z-50 hidden bg-black/45 dark:bg-black/75 flex items-center justify-center p-4">
+    <div class="w-full max-w-md bg-white dark:bg-[#141414] rounded-[28px] p-6 sm:p-7 border border-[#E5E7EB] dark:border-[#2C2C2E]">
+      <div class="flex items-center justify-between mb-4">
+        <h3 class="text-lg font-semibold text-[#111827] dark:text-white">Fast Passcode &amp; Security</h3>
+        <button onclick="closeFastPassModal()" class="w-9 h-9 rounded-full bg-[#EFEFEF] dark:bg-[#1C1C1E] flex items-center justify-center text-[#111827] dark:text-white">
+          <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M18 6 6 18M6 6l12 12"></path>
+          </svg>
+        </button>
+      </div>
+
+      <p class="text-xs text-[#6B7280] dark:text-[#9CA3AF] leading-relaxed mb-4">
+        គណនីដែលអនុញ្ញាតឱ្យចូលប្រើប្រាស់៖ <span class="font-semibold text-[#111827] dark:text-white">khala0934@gmail.com</span>។ អ្នកអាចកំណត់លេខកូដសម្ងាត់រហ័ស (Fast Passcode) ដើម្បីងាយស្រួល Login ដោយប្រើ Username <span class="font-semibold text-[#111827] dark:text-white">khala0934</span>។
+      </p>
+
+      <form onsubmit="saveCustomFastPasscode(event)" class="flex flex-col gap-3.5">
+        <div>
+          <label class="block text-xs font-medium text-[#6B7280] dark:text-[#9CA3AF] mb-1">Admin Username</label>
+          <input type="text" value="khala0934" disabled class="w-full h-11 px-4 rounded-2xl bg-[#EFEFEF]/60 dark:bg-[#1C1C1E]/60 text-xs font-medium text-[#6B7280] dark:text-[#9CA3AF]" />
+        </div>
+
+        <div>
+          <label class="block text-xs font-medium text-[#6B7280] dark:text-[#9CA3AF] mb-1">New Fast Passcode / Password (យ៉ាងតិច 4 ខ្ទង់)</label>
+          <input id="custom-fast-pass-input" type="text" minlength="4" required placeholder="ឧ. 0934 ឬ khala0934" class="w-full h-11 px-4 rounded-2xl bg-[#EFEFEF] dark:bg-[#1C1C1E] text-sm text-[#111827] dark:text-white outline-none" />
+        </div>
+
+        <div class="flex items-center justify-end gap-2 mt-2">
+          <button type="button" onclick="closeFastPassModal()" class="h-10 px-4 rounded-full bg-[#EFEFEF] dark:bg-[#1C1C1E] text-xs font-medium text-[#111827] dark:text-white">
+            Cancel
+          </button>
+          <button type="submit" class="h-10 px-5 rounded-full bg-[#0084FF] dark:bg-white text-white dark:text-black text-xs font-semibold">
+            Save Fast Passcode
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- =========================================================
+       MAIN APPLICATION LOGIC & FIREBASE CLOUD BRIDGE
+       ========================================================= -->
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+    import {
+      getAuth,
+      signInWithEmailAndPassword,
+      createUserWithEmailAndPassword,
+      updatePassword,
+      signInWithPopup,
+      GoogleAuthProvider,
+      signOut,
+      onAuthStateChanged
+    } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+    import {
+      getFirestore,
+      doc,
+      getDoc,
+      setDoc,
+      getDocs,
+      collection
+    } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+    // Strict Single-Admin Authorization Constants
+    const AUTHORIZED_ADMIN_EMAIL = 'khala0934@gmail.com';
+    const AUTHORIZED_ADMIN_USERNAME = 'khala0934';
+    const DEFAULT_FAST_PASSCODE = '0934';
+
+    // Optional Hardcoded Firebase Config for GitHub Pages Deployment
+    // (When user exports Full GitHub Package, this block is populated automatically)
+    const EMBEDDED_FIREBASE_CONFIG = null;
+
+    // ---------------------------------------------------------
+    // 1. CLEAN SVG ICON LIBRARY (Wireframe Match)
+    // ---------------------------------------------------------
+    const ICONS = {
+      headphones: `<svg class="w-11 h-11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M3 18v-6a9 9 0 0 1 18 0v6"/><path d="M21 19a2 2 0 0 1-2 2h-1a2 2 0 0 1-2-2v-3a2 2 0 0 1 2-2h3zM3 19a2 2 0 0 0 2 2h1a2 2 0 0 0 2-2v-3a2 2 0 0 0-2-2H3z"/></svg>`,
+      cube: `<svg class="w-11 h-11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/><polyline points="3.29 7 12 12 20.71 7"/><line x1="12" y1="22" x2="12" y2="12"/></svg>`,
+      bag: `<svg class="w-11 h-11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4Z"/><path d="M3 6h18"/><path d="M16 10a4 4 0 0 1-8 0"/></svg>`,
+      suppliers: `<svg class="w-11 h-11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>`,
+      history: `<svg class="w-11 h-11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>`,
+      plusBox: `<svg class="w-11 h-11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="5" ry="5"/><line x1="12" y1="8" x2="12" y2="16"/><line x1="8" y1="12" x2="16" y2="12"/></svg>`
+    };
+
+    const SMALL_ICONS = {
+      headphones: `<svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 18v-6a9 9 0 0 1 18 0v6"/><path d="M21 19a2 2 0 0 1-2 2h-1a2 2 0 0 1-2-2v-3a2 2 0 0 1 2-2h3zM3 19a2 2 0 0 0 2 2h1a2 2 0 0 0 2-2v-3a2 2 0 0 0-2-2H3z"/></svg>`,
+      cube: `<svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/><polyline points="3.29 7 12 12 20.71 7"/><line x1="12" y1="22" x2="12" y2="12"/></svg>`,
+      bag: `<svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4Z"/><path d="M3 6h18"/><path d="M16 10a4 4 0 0 1-8 0"/></svg>`,
+      suppliers: `<svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>`,
+      history: `<svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>`,
+      plusBox: `<svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="5" ry="5"/><line x1="12" y1="8" x2="12" y2="16"/><line x1="8" y1="12" x2="16" y2="12"/></svg>`
+    };
+
+    // ---------------------------------------------------------
+    // 2. BUILT-IN MODULE APPS (Editable Online After Login)
+    // ---------------------------------------------------------
+    const SHARED_IFRAME_STYLES = `
+      <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+      <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Kantumruy+Pro:wght@400;500;600&display=swap" rel="stylesheet" />
+      <script src="https://cdn.tailwindcss.com"><\/script>
+      <style>
+        body {
+          font-family: 'Inter', 'Kantumruy Pro', sans-serif;
+          background: __BG__;
+          color: __FG__;
+          margin: 0;
+          padding: 20px;
+        }
+        .card {
+          background: __CARD__;
+          border-radius: 20px;
+        }
+        .input-pill {
+          background: __INPUT__;
+          color: __FG__;
+          border-radius: 14px;
+          padding: 10px 14px;
+          font-size: 13px;
+          outline: none;
+          width: 100%;
+        }
+        .btn-primary {
+          background: __ACCENT__;
+          color: __ACCENT_FG__;
+          border-radius: 9999px;
+          padding: 10px 18px;
+          font-size: 13px;
+          font-weight: 500;
+          cursor: pointer;
+        }
+      </style>
+    `;
+
+    const DEFAULT_MODULES = [
+      {
+        id: 'customer',
+        title: 'Customer',
+        icon: 'headphones',
+        isCore: true,
+        code: `<!DOCTYPE html>
+<html>
+<head>
+  <title>Customer & Purchase History</title>
+  ${SHARED_IFRAME_STYLES}
+</head>
+<body>
+  <div class="max-w-4xl mx-auto">
+    <div class="flex flex-wrap items-center justify-between gap-3 mb-6">
+      <div>
+        <h1 class="text-xl font-semibold">អតិថិជន និងប្រវត្តិការទិញ (Customers)</h1>
+        <p class="text-xs opacity-60 mt-0.5">គ្រប់គ្រងព័ត៌មានអតិថិជន លេខទូរស័ព្ទ និងប្រវត្តិទិញទំនិញ</p>
+      </div>
+      <div class="px-4 py-2 rounded-full card text-xs font-medium">
+        សរុបអតិថិជន៖ <span id="total-count">0</span> នាក់
+      </div>
+    </div>
+
+    <!-- Add Customer Form -->
+    <form onsubmit="addCustomer(event)" class="card p-5 mb-6 grid grid-cols-1 sm:grid-cols-4 gap-3">
+      <input id="c-name" type="text" placeholder="ឈ្មោះអតិថិជន" required class="input-pill" />
+      <input id="c-phone" type="text" placeholder="លេខទូរស័ព្ទ" required class="input-pill" />
+      <input id="c-note" type="text" placeholder="ប្រវត្តិទិញ / ផលិតផលចុងក្រោយ" class="input-pill" />
+      <button type="submit" class="btn-primary">បន្ថែមអតិថិជន</button>
+    </form>
+
+    <!-- Customer List -->
+    <div class="card overflow-hidden">
+      <div class="overflow-x-auto">
+        <table class="w-full text-left border-collapse text-sm">
+          <thead>
+            <tr class="border-b border-black/10 dark:border-white/10 text-xs opacity-60">
+              <th class="py-3.5 px-4 font-medium">ឈ្មោះអតិថិជន</th>
+              <th class="py-3.5 px-4 font-medium">លេខទូរស័ព្ទ</th>
+              <th class="py-3.5 px-4 font-medium">ប្រវត្តិការទិញ</th>
+              <th class="py-3.5 px-4 font-medium text-right">សកម្មភាព</th>
+            </tr>
+          </thead>
+          <tbody id="customer-tbody"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    let customers = [];
+
+    async function loadData() {
+      const saved = await window.SmartDB.get('customers');
+      customers = Array.isArray(saved) && saved.length ? saved : [
+        { id: 1, name: 'សុខ វិសាល', phone: '012 345 678', history: 'MacBook Air M2 ($1,150)' },
+        { id: 2, name: 'ចាន់ ដារ៉ា', phone: '098 765 432', history: 'iPhone 15 Pro ($1,090)' }
+      ];
+      render();
+    }
+
+    async function addCustomer(e) {
+      e.preventDefault();
+      const name = document.getElementById('c-name').value.trim();
+      const phone = document.getElementById('c-phone').value.trim();
+      const history = document.getElementById('c-note').value.trim() || 'អតិថិជនថ្មី';
+      customers.unshift({ id: Date.now(), name, phone, history });
+      await window.SmartDB.set('customers', customers);
+      e.target.reset();
+      render();
+    }
+
+    async function removeCustomer(id) {
+      customers = customers.filter(c => c.id !== id);
+      await window.SmartDB.set('customers', customers);
+      render();
+    }
+
+    function render() {
+      document.getElementById('total-count').textContent = customers.length;
+      const tbody = document.getElementById('customer-tbody');
+      tbody.innerHTML = customers.map(c => \`
+        <tr class="border-b border-black/5 dark:border-white/5">
+          <td class="py-3.5 px-4 font-medium">\${c.name}</td>
+          <td class="py-3.5 px-4 opacity-80">\${c.phone}</td>
+          <td class="py-3.5 px-4 opacity-80">\${c.history}</td>
+          <td class="py-3.5 px-4 text-right">
+            <button onclick="removeCustomer(\${c.id})" class="text-xs text-red-500 font-medium">លុប</button>
+          </td>
+        </tr>
+      \`).join('');
+    }
+
+    loadData();
+  <\/script>
+</body>
+</html>`
+      },
+      {
+        id: 'product',
+        title: 'Product',
+        icon: 'cube',
+        isCore: true,
+        code: `<!DOCTYPE html>
+<html>
+<head>
+  <title>Product & Stock Management</title>
+  ${SHARED_IFRAME_STYLES}
+</head>
+<body>
+  <div class="max-w-4xl mx-auto">
+    <div class="flex flex-wrap items-center justify-between gap-3 mb-6">
+      <div>
+        <h1 class="text-xl font-semibold">គ្រប់គ្រងទំនិញ និងស្តុក (Product &amp; Stock)</h1>
+        <p class="text-xs opacity-60 mt-0.5">បន្ថែមទំនិញ តម្លៃដើម តម្លៃលក់ និងកាត់ស្តុកស្វ័យប្រវត្តិ</p>
+      </div>
+      <div class="flex gap-2">
+        <div class="px-4 py-2 rounded-full card text-xs font-medium">
+          មុខទំនិញ៖ <span id="item-count">0</span>
+        </div>
+        <div class="px-4 py-2 rounded-full card text-xs font-medium">
+          ស្តុកសរុប៖ <span id="stock-sum">0</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Add Product Form -->
+    <form onsubmit="addProduct(event)" class="card p-5 mb-6 grid grid-cols-1 sm:grid-cols-5 gap-3">
+      <input id="p-sku" type="text" placeholder="កូដ SKU" required class="input-pill" />
+      <input id="p-name" type="text" placeholder="ឈ្មោះទំនិញ" required class="input-pill" />
+      <input id="p-price" type="number" step="0.01" placeholder="តម្លៃលក់ ($)" required class="input-pill" />
+      <input id="p-qty" type="number" placeholder="ចំនួនស្តុក" required class="input-pill" />
+      <button type="submit" class="btn-primary">បញ្ចូលស្តុក</button>
+    </form>
+
+    <!-- Product Table -->
+    <div class="card overflow-hidden">
+      <div class="overflow-x-auto">
+        <table class="w-full text-left border-collapse text-sm">
+          <thead>
+            <tr class="border-b border-black/10 dark:border-white/10 text-xs opacity-60">
+              <th class="py-3.5 px-4 font-medium">SKU</th>
+              <th class="py-3.5 px-4 font-medium">ឈ្មោះទំនិញ</th>
+              <th class="py-3.5 px-4 font-medium">តម្លៃលក់</th>
+              <th class="py-3.5 px-4 font-medium">ស្តុកនៅសល់</th>
+              <th class="py-3.5 px-4 font-medium text-right">កែប្រែស្តុក</th>
+            </tr>
+          </thead>
+          <tbody id="product-tbody"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    let products = [];
+
+    async function loadProducts() {
+      const saved = await window.SmartDB.get('products');
+      products = Array.isArray(saved) && saved.length ? saved : [
+        { id: 1, sku: 'SMD-001', name: 'Wireless Studio Mic', price: 145, qty: 18 },
+        { id: 2, sku: 'SMD-002', name: '4K Capture Card Pro', price: 89, qty: 7 },
+        { id: 3, sku: 'SMD-003', name: 'LED Key Light Panel', price: 65, qty: 24 }
+      ];
+      render();
+    }
+
+    async function addProduct(e) {
+      e.preventDefault();
+      const sku = document.getElementById('p-sku').value.trim();
+      const name = document.getElementById('p-name').value.trim();
+      const price = parseFloat(document.getElementById('p-price').value) || 0;
+      const qty = parseInt(document.getElementById('p-qty').value, 10) || 0;
+      products.unshift({ id: Date.now(), sku, name, price, qty });
+      await window.SmartDB.set('products', products);
+      e.target.reset();
+      render();
+    }
+
+    async function adjustStock(id, delta) {
+      products = products.map(p => {
+        if (p.id === id) {
+          return { ...p, qty: Math.max(0, p.qty + delta) };
+        }
+        return p;
+      });
+      await window.SmartDB.set('products', products);
+      render();
+    }
+
+    async function deleteProduct(id) {
+      products = products.filter(p => p.id !== id);
+      await window.SmartDB.set('products', products);
+      render();
+    }
+
+    function render() {
+      document.getElementById('item-count').textContent = products.length;
+      document.getElementById('stock-sum').textContent = products.reduce((a, b) => a + b.qty, 0);
+      const tbody = document.getElementById('product-tbody');
+      tbody.innerHTML = products.map(p => \`
+        <tr class="border-b border-black/5 dark:border-white/5">
+          <td class="py-3.5 px-4 text-xs font-medium opacity-70">\${p.sku}</td>
+          <td class="py-3.5 px-4 font-medium">\${p.name}</td>
+          <td class="py-3.5 px-4">$\${p.price.toFixed(2)}</td>
+          <td class="py-3.5 px-4 font-semibold \${p.qty <= 5 ? 'text-red-500' : ''}">\${p.qty} គ្រឿង</td>
+          <td class="py-3.5 px-4 text-right space-x-2">
+            <button onclick="adjustStock(\${p.id}, 1)" class="px-2.5 py-1 rounded-full bg-black/10 dark:bg-white/15 text-xs font-medium">+1</button>
+            <button onclick="adjustStock(\${p.id}, -1)" class="px-2.5 py-1 rounded-full bg-black/10 dark:bg-white/15 text-xs font-medium">-1</button>
+            <button onclick="deleteProduct(\${p.id})" class="text-xs text-red-500 font-medium ml-2">លុប</button>
+          </td>
+        </tr>
+      \`).join('');
+    }
+
+    loadProducts();
+  <\/script>
+</body>
+</html>`
+      },
+      {
+        id: 'marketing',
+        title: 'Marketing',
+        icon: 'bag',
+        isCore: true,
+        code: `<!DOCTYPE html>
+<html>
+<head>
+  <title>Sales & Marketing Orders</title>
+  ${SHARED_IFRAME_STYLES}
+</head>
+<body>
+  <div class="max-w-4xl mx-auto">
+    <div class="flex flex-wrap items-center justify-between gap-3 mb-6">
+      <div>
+        <h1 class="text-xl font-semibold">ការលក់ និងយុទ្ធនាការទីផ្សារ (Sales &amp; Marketing)</h1>
+        <p class="text-xs opacity-60 mt-0.5">កត់ត្រាវិក្កយបត្រលក់ចេញ និងកាត់ស្តុកទំនិញដោយស្វ័យប្រវត្តិ</p>
+      </div>
+      <div class="px-4 py-2 rounded-full card text-xs font-medium">
+        ចំណូលសរុប៖ $<span id="revenue-total">0.00</span>
+      </div>
+    </div>
+
+    <!-- Quick Sale Recorder (Auto deducts stock from Products) -->
+    <form onsubmit="recordSale(event)" class="card p-5 mb-6 grid grid-cols-1 sm:grid-cols-4 gap-3">
+      <input id="s-customer" type="text" placeholder="ឈ្មោះអតិថិជន" required class="input-pill" />
+      <select id="s-product" required class="input-pill"></select>
+      <input id="s-qty" type="number" min="1" value="1" placeholder="ចំនួន" required class="input-pill" />
+      <button type="submit" class="btn-primary">កត់ត្រាការលក់</button>
+    </form>
+
+    <!-- Sales History Table -->
+    <div class="card overflow-hidden">
+      <div class="overflow-x-auto">
+        <table class="w-full text-left border-collapse text-sm">
+          <thead>
+            <tr class="border-b border-black/10 dark:border-white/10 text-xs opacity-60">
+              <th class="py-3.5 px-4 font-medium">កាលបរិច្ឆេទ</th>
+              <th class="py-3.5 px-4 font-medium">អតិថិជន</th>
+              <th class="py-3.5 px-4 font-medium">ទំនិញ</th>
+              <th class="py-3.5 px-4 font-medium">ចំនួន</th>
+              <th class="py-3.5 px-4 font-medium text-right">ទឹកប្រាក់សរុប</th>
+            </tr>
+          </thead>
+          <tbody id="sales-tbody"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    let sales = [];
+    let products = [];
+
+    async function init() {
+      const savedProducts = await window.SmartDB.get('products');
+      products = Array.isArray(savedProducts) && savedProducts.length ? savedProducts : [
+        { id: 1, sku: 'SMD-001', name: 'Wireless Studio Mic', price: 145, qty: 18 },
+        { id: 2, sku: 'SMD-002', name: '4K Capture Card Pro', price: 89, qty: 7 }
+      ];
+
+      const savedSales = await window.SmartDB.get('sales');
+      sales = Array.isArray(savedSales) ? savedSales : [
+        { id: 101, date: '2026-12-01', customer: 'សុខ វិសាល', productName: 'Wireless Studio Mic', qty: 1, total: 145 }
+      ];
+
+      const select = document.getElementById('s-product');
+      select.innerHTML = products.map(p => \`
+        <option value="\${p.id}">\${p.name} ($\${p.price} | ស្តុក: \${p.qty})</option>
+      \`).join('');
+
+      render();
+    }
+
+    async function recordSale(e) {
+      e.preventDefault();
+      const customer = document.getElementById('s-customer').value.trim();
+      const prodId = Number(document.getElementById('s-product').value);
+      const qty = parseInt(document.getElementById('s-qty').value, 10) || 1;
+      const product = products.find(p => p.id === prodId);
+      if (!product) return;
+
+      // Deduct stock automatically
+      products = products.map(p => p.id === prodId ? { ...p, qty: Math.max(0, p.qty - qty) } : p);
+      await window.SmartDB.set('products', products);
+
+      const total = product.price * qty;
+      const today = new Date().toISOString().slice(0, 10);
+      sales.unshift({ id: Date.now(), date: today, customer, productName: product.name, qty, total });
+      await window.SmartDB.set('sales', sales);
+
+      e.target.reset();
+      init();
+    }
+
+    function render() {
+      const sum = sales.reduce((acc, s) => acc + s.total, 0);
+      document.getElementById('revenue-total').textContent = sum.toFixed(2);
+      document.getElementById('sales-tbody').innerHTML = sales.map(s => \`
+        <tr class="border-b border-black/5 dark:border-white/5">
+          <td class="py-3.5 px-4 text-xs opacity-70">\${s.date}</td>
+          <td class="py-3.5 px-4 font-medium">\${s.customer}</td>
+          <td class="py-3.5 px-4">\${s.productName}</td>
+          <td class="py-3.5 px-4">\${s.qty}</td>
+          <td class="py-3.5 px-4 text-right font-semibold">$\${s.total.toFixed(2)}</td>
+        </tr>
+      \`).join('');
+    }
+
+    init();
+  <\/script>
+</body>
+</html>`
+      },
+      {
+        id: 'suppliers',
+        title: 'Suppliers',
+        icon: 'suppliers',
+        isCore: true,
+        code: `<!DOCTYPE html>
+<html>
+<head>
+  <title>Suppliers & Partners</title>
+  ${SHARED_IFRAME_STYLES}
+</head>
+<body>
+  <div class="max-w-4xl mx-auto">
+    <div class="flex flex-wrap items-center justify-between gap-3 mb-6">
+      <div>
+        <h1 class="text-xl font-semibold">ប្រភពទិញ និងដៃគូផ្គត់ផ្គង់ (Suppliers &amp; Partners)</h1>
+        <p class="text-xs opacity-60 mt-0.5">បញ្ជីក្រុមហ៊ុនផ្គត់ផ្គង់ ប្រភពនាំចូលទំនិញ និងទំនាក់ទំនង</p>
+      </div>
+      <div class="px-4 py-2 rounded-full card text-xs font-medium">
+        ដៃគូសរុប៖ <span id="sup-count">0</span>
+      </div>
+    </div>
+
+    <form onsubmit="addSupplier(event)" class="card p-5 mb-6 grid grid-cols-1 sm:grid-cols-4 gap-3">
+      <input id="sup-company" type="text" placeholder="ឈ្មោះក្រុមហ៊ុន / ប្រភពទិញ" required class="input-pill" />
+      <input id="sup-contact" type="text" placeholder="អ្នកទំនាក់ទំនង" required class="input-pill" />
+      <input id="sup-phone" type="text" placeholder="លេខទូរស័ព្ទ / Telegram" required class="input-pill" />
+      <button type="submit" class="btn-primary">បន្ថែមដៃគូ</button>
+    </form>
+
+    <div class="card overflow-hidden">
+      <div class="overflow-x-auto">
+        <table class="w-full text-left border-collapse text-sm">
+          <thead>
+            <tr class="border-b border-black/10 dark:border-white/10 text-xs opacity-60">
+              <th class="py-3.5 px-4 font-medium">ក្រុមហ៊ុន / ប្រភពទិញ</th>
+              <th class="py-3.5 px-4 font-medium">អ្នកទំនាក់ទំនង</th>
+              <th class="py-3.5 px-4 font-medium">ទំនាក់ទំនង</th>
+              <th class="py-3.5 px-4 font-medium text-right">សកម្មភាព</th>
+            </tr>
+          </thead>
+          <tbody id="sup-tbody"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    let suppliers = [];
+
+    async function loadSuppliers() {
+      const saved = await window.SmartDB.get('suppliers');
+      suppliers = Array.isArray(saved) && saved.length ? saved : [
+        { id: 1, company: 'Shenzhen Audio Tech Co.', contact: 'Mr. Kevin Lin', phone: '+86 138 0013 8000' },
+        { id: 2, company: 'Phnom Penh Digital Dist.', contact: 'កញ្ញា សុភា', phone: '017 888 999' }
+      ];
+      render();
+    }
+
+    async function addSupplier(e) {
+      e.preventDefault();
+      const company = document.getElementById('sup-company').value.trim();
+      const contact = document.getElementById('sup-contact').value.trim();
+      const phone = document.getElementById('sup-phone').value.trim();
+      suppliers.unshift({ id: Date.now(), company, contact, phone });
+      await window.SmartDB.set('suppliers', suppliers);
+      e.target.reset();
+      render();
+    }
+
+    async function deleteSupplier(id) {
+      suppliers = suppliers.filter(s => s.id !== id);
+      await window.SmartDB.set('suppliers', suppliers);
+      render();
+    }
+
+    function render() {
+      document.getElementById('sup-count').textContent = suppliers.length;
+      document.getElementById('sup-tbody').innerHTML = suppliers.map(s => \`
+        <tr class="border-b border-black/5 dark:border-white/5">
+          <td class="py-3.5 px-4 font-medium">\${s.company}</td>
+          <td class="py-3.5 px-4 opacity-80">\${s.contact}</td>
+          <td class="py-3.5 px-4 opacity-80">\${s.phone}</td>
+          <td class="py-3.5 px-4 text-right">
+            <button onclick="deleteSupplier(\${s.id})" class="text-xs text-red-500 font-medium">លុប</button>
+          </td>
+        </tr>
+      \`).join('');
+    }
+
+    loadSuppliers();
+  <\/script>
+</body>
+</html>`
+      },
+      {
+        id: 'purchases',
+        title: 'Stock In',
+        icon: 'history',
+        isCore: true,
+        code: `<!DOCTYPE html>
+<html>
+<head>
+  <title>Purchase & Stock In History</title>
+  ${SHARED_IFRAME_STYLES}
+</head>
+<body>
+  <div class="max-w-4xl mx-auto">
+    <div class="flex flex-wrap items-center justify-between gap-3 mb-6">
+      <div>
+        <h1 class="text-xl font-semibold">ប្រវត្តិនាំទំនិញចូលស្តុក (Stock In / Purchases)</h1>
+        <p class="text-xs opacity-60 mt-0.5">កត់ត្រាការទិញទំនិញចូលពីដៃគូ និងបូកបន្ថែមចូលស្តុកស្វ័យប្រវត្តិ</p>
+      </div>
+      <div class="px-4 py-2 rounded-full card text-xs font-medium">
+        ចំណាយនាំចូលសរុប៖ $<span id="cost-total">0.00</span>
+      </div>
+    </div>
+
+    <form onsubmit="recordPurchase(event)" class="card p-5 mb-6 grid grid-cols-1 sm:grid-cols-4 gap-3">
+      <input id="pur-supplier" type="text" placeholder="ប្រភពទិញ / ដៃគូ" required class="input-pill" />
+      <select id="pur-product" required class="input-pill"></select>
+      <input id="pur-qty" type="number" min="1" value="5" placeholder="ចំនួននាំចូល" required class="input-pill" />
+      <button type="submit" class="btn-primary">នាំចូលស្តុក</button>
+    </form>
+
+    <div class="card overflow-hidden">
+      <div class="overflow-x-auto">
+        <table class="w-full text-left border-collapse text-sm">
+          <thead>
+            <tr class="border-b border-black/10 dark:border-white/10 text-xs opacity-60">
+              <th class="py-3.5 px-4 font-medium">ថ្ងៃនាំចូល</th>
+              <th class="py-3.5 px-4 font-medium">ប្រភពទិញ</th>
+              <th class="py-3.5 px-4 font-medium">ទំនិញ</th>
+              <th class="py-3.5 px-4 font-medium">ចំនួន</th>
+              <th class="py-3.5 px-4 font-medium text-right">តម្លៃប៉ាន់ស្មាន</th>
+            </tr>
+          </thead>
+          <tbody id="pur-tbody"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    let purchases = [];
+    let products = [];
+
+    async function init() {
+      const savedProducts = await window.SmartDB.get('products');
+      products = Array.isArray(savedProducts) && savedProducts.length ? savedProducts : [
+        { id: 1, sku: 'SMD-001', name: 'Wireless Studio Mic', price: 145, qty: 18 },
+        { id: 2, sku: 'SMD-002', name: '4K Capture Card Pro', price: 89, qty: 7 }
+      ];
+
+      const savedPurchases = await window.SmartDB.get('purchases');
+      purchases = Array.isArray(savedPurchases) ? savedPurchases : [
+        { id: 201, date: '2026-11-28', supplier: 'Shenzhen Audio Tech Co.', productName: 'Wireless Studio Mic', qty: 10, cost: 950 }
+      ];
+
+      document.getElementById('pur-product').innerHTML = products.map(p => \`
+        <option value="\${p.id}">\${p.name} (ស្តុកបច្ចុប្បន្ន: \${p.qty})</option>
+      \`).join('');
+
+      render();
+    }
+
+    async function recordPurchase(e) {
+      e.preventDefault();
+      const supplier = document.getElementById('pur-supplier').value.trim();
+      const prodId = Number(document.getElementById('pur-product').value);
+      const qty = parseInt(document.getElementById('pur-qty').value, 10) || 1;
+      const product = products.find(p => p.id === prodId);
+      if (!product) return;
+
+      // Add stock automatically
+      products = products.map(p => p.id === prodId ? { ...p, qty: p.qty + qty } : p);
+      await window.SmartDB.set('products', products);
+
+      const cost = Math.round(product.price * 0.7 * qty);
+      const today = new Date().toISOString().slice(0, 10);
+      purchases.unshift({ id: Date.now(), date: today, supplier, productName: product.name, qty, cost });
+      await window.SmartDB.set('purchases', purchases);
+
+      e.target.reset();
+      init();
+    }
+
+    function render() {
+      const sum = purchases.reduce((acc, p) => acc + p.cost, 0);
+      document.getElementById('cost-total').textContent = sum.toFixed(2);
+      document.getElementById('pur-tbody').innerHTML = purchases.map(p => \`
+        <tr class="border-b border-black/5 dark:border-white/5">
+          <td class="py-3.5 px-4 text-xs opacity-70">\${p.date}</td>
+          <td class="py-3.5 px-4 font-medium">\${p.supplier}</td>
+          <td class="py-3.5 px-4">\${p.productName}</td>
+          <td class="py-3.5 px-4 font-semibold">+\${p.qty}</td>
+          <td class="py-3.5 px-4 text-right">$\${p.cost.toFixed(2)}</td>
+        </tr>
+      \`).join('');
+    }
+
+    init();
+  <\/script>
+</body>
+</html>`
+      }
+    ];
+
+    // ---------------------------------------------------------
+    // 3. STATE & FIREBASE INITIALIZATION
+    // ---------------------------------------------------------
+    let firebaseApp = null;
+    let firebaseAuth = null;
+    let firebaseDb = null;
+    let currentUser = null;
+    let isFirebaseLive = false;
+
+    let modulesState = [];
+    let activeModuleId = null;
+    let selectedNewIcon = 'cube';
+
+    // Theme Setup
+    function initTheme() {
+      const savedTheme = localStorage.getItem('smd_theme');
+      if (savedTheme === 'dark') {
+        document.documentElement.classList.add('dark');
+      } else {
+        document.documentElement.classList.remove('dark');
+      }
+    }
+
+    window.toggleTheme = function () {
+      const isDark = document.documentElement.classList.toggle('dark');
+      localStorage.setItem('smd_theme', isDark ? 'dark' : 'light');
+      // Refresh active iframe if open so theme stays matched
+      if (!document.getElementById('module-runner-modal').classList.contains('hidden') && activeModuleId) {
+        const mod = modulesState.find(m => m.id === activeModuleId);
+        if (mod) loadIframeContent('module-runner-iframe', mod.code);
+      }
+      if (!document.getElementById('source-editor-modal').classList.contains('hidden')) {
+        window.runLivePreviewInEditor();
+      }
+    };
+
+    // Toast Helper
+    let toastTimer = null;
+    window.showToast = function (msg) {
+      const banner = document.getElementById('toast-banner');
+      const label = document.getElementById('toast-message');
+      label.textContent = msg;
+      banner.classList.remove('hidden');
+      banner.classList.add('flex');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => {
+        banner.classList.add('hidden');
+        banner.classList.remove('flex');
+      }, 3000);
+    };
+
+    // Parse & Initialize Firebase if user provided config
+    function getStoredFirebaseConfig() {
+      if (EMBEDDED_FIREBASE_CONFIG) return EMBEDDED_FIREBASE_CONFIG;
+      const raw = localStorage.getItem('smd_firebase_config');
+      if (!raw) return null;
+      try {
+        return JSON.parse(raw);
+      } catch {
+        return null;
+      }
+    }
+
+    function updateFirebaseStatusUI(connected) {
+      isFirebaseLive = connected;
+      const dots = [
+        document.getElementById('firebase-status-dot-login'),
+        document.getElementById('firebase-status-dot-dash')
+      ];
+      const labels = [
+        document.getElementById('firebase-status-label-login'),
+        document.getElementById('firebase-status-label-dash')
+      ];
+
+      dots.forEach(dot => {
+        if (!dot) return;
+        dot.className = `w-2 h-2 rounded-full ${connected ? 'bg-emerald-500' : 'bg-amber-500'}`;
+      });
+      if (labels[0]) labels[0].textContent = connected ? 'Firebase Connected' : 'Demo / Local Mode';
+      if (labels[1]) labels[1].textContent = connected ? 'Cloud Synced' : 'Local Vault';
+    }
+
+    function initFirebaseService() {
+      const cfg = getStoredFirebaseConfig();
+      if (!cfg || !cfg.apiKey) {
+        updateFirebaseStatusUI(false);
+        return false;
+      }
+      try {
+        firebaseApp = initializeApp(cfg);
+        firebaseAuth = getAuth(firebaseApp);
+        firebaseDb = getFirestore(firebaseApp);
+        updateFirebaseStatusUI(true);
+
+        onAuthStateChanged(firebaseAuth, async (user) => {
+          if (user) {
+            const emailLower = (user.email || '').toLowerCase().trim();
+            if (emailLower !== AUTHORIZED_ADMIN_EMAIL) {
+              await signOut(firebaseAuth);
+              currentUser = null;
+              localStorage.removeItem('smd_session');
+              showLoginError(`Access Denied: Only ${AUTHORIZED_ADMIN_EMAIL} is authorized as Admin.`);
+              return;
+            }
+            hideLoginError();
+            currentUser = {
+              uid: user.uid,
+              name: AUTHORIZED_ADMIN_USERNAME,
+              email: AUTHORIZED_ADMIN_EMAIL
+            };
+            await loadModulesFromStorage();
+            enterDashboard();
+          }
+        });
+        return true;
+      } catch (err) {
+        console.error('Firebase Init Error:', err);
+        updateFirebaseStatusUI(false);
+        return false;
+      }
+    }
+
+    // ---------------------------------------------------------
+    // 4. STRICT SINGLE-ADMIN AUTHENTICATION & FAST LOGIN
+    // ---------------------------------------------------------
+    function getActiveFastPasscode() {
+      return localStorage.getItem('smd_fast_passcode') || DEFAULT_FAST_PASSCODE;
+    }
+
+    function showLoginError(message) {
+      const box = document.getElementById('login-error-box');
+      if (!box) return;
+      box.textContent = message;
+      box.classList.remove('hidden');
+      showToast(message);
+    }
+
+    function hideLoginError() {
+      const box = document.getElementById('login-error-box');
+      if (box) box.classList.add('hidden');
+    }
+
+    window.quickFillFastAdmin = function () {
+      hideLoginError();
+      document.getElementById('login-username').value = AUTHORIZED_ADMIN_USERNAME;
+      document.getElementById('login-password').value = getActiveFastPasscode();
+      showToast('Filled khala0934 & Fast Passcode');
+    };
+
+    window.triggerSavedFastLogin = async function () {
+      hideLoginError();
+      document.getElementById('login-username').value = AUTHORIZED_ADMIN_USERNAME;
+      document.getElementById('login-password').value = getActiveFastPasscode();
+      await window.handleCredentialLogin(new Event('submit'));
+    };
+
+    window.openFastPassModal = function () {
+      document.getElementById('custom-fast-pass-input').value = getActiveFastPasscode();
+      document.getElementById('fast-pass-modal').classList.remove('hidden');
+    };
+
+    window.closeFastPassModal = function () {
+      document.getElementById('fast-pass-modal').classList.add('hidden');
+    };
+
+    window.saveCustomFastPasscode = async function (e) {
+      e.preventDefault();
+      const newPass = document.getElementById('custom-fast-pass-input').value.trim();
+      if (newPass.length < 4) {
+        showToast('Passcode must be at least 4 characters');
+        return;
+      }
+      localStorage.setItem('smd_fast_passcode', newPass);
+
+      // Sync to Firestore security doc & Firebase Auth password if live
+      if (isFirebaseLive && firebaseDb && currentUser) {
+        try {
+          await setDoc(doc(firebaseDb, 'smd_security', 'admin_config'), {
+            adminEmail: AUTHORIZED_ADMIN_EMAIL,
+            fastPasscode: newPass,
+            updatedAt: new Date().toISOString()
+          });
+          if (firebaseAuth?.currentUser && newPass.length >= 6) {
+            await updatePassword(firebaseAuth.currentUser, newPass);
+          }
+        } catch (err) {
+          console.warn('Cloud passcode sync note:', err);
+        }
+      }
+
+      closeFastPassModal();
+      showToast('Fast Passcode updated successfully!');
+    };
+
+    window.handleCredentialLogin = async function (e) {
+      if (e && e.preventDefault) e.preventDefault();
+      hideLoginError();
+
+      const rawUser = document.getElementById('login-username').value.trim().toLowerCase();
+      const passwordInput = document.getElementById('login-password').value.trim();
+      const rememberFast = document.getElementById('remember-fast-login')?.checked;
+
+      if (!rawUser || !passwordInput) return;
+
+      // 1. Strictly enforce khala0934 or khala0934@gmail.com ONLY
+      const isAuthorizedUser =
+        rawUser === AUTHORIZED_ADMIN_USERNAME || rawUser === AUTHORIZED_ADMIN_EMAIL;
+
+      if (!isAuthorizedUser) {
+        showLoginError(`Access Denied: Only ${AUTHORIZED_ADMIN_EMAIL} is authorized as Admin.`);
+        return;
+      }
+
+      const expectedPass = getActiveFastPasscode();
+      // Accept the configured Fast Passcode (e.g., "0934" or "khala0934")
+      const isValidPasscode =
+        passwordInput === expectedPass || passwordInput === AUTHORIZED_ADMIN_USERNAME;
+
+      if (!isValidPasscode) {
+        showLoginError('Incorrect Fast Passcode. Click "⚡ Fast Fill" or check your passcode.');
+        return;
+      }
+
+      // Firebase Email/Password requires >= 6 chars, so pad short PINs automatically for Firebase Auth
+      const firebaseAuthPassword =
+        passwordInput.length >= 6 ? passwordInput : `smd_${passwordInput}_admin`;
+
+      if (isFirebaseLive && firebaseAuth) {
+        try {
+          await signInWithEmailAndPassword(firebaseAuth, AUTHORIZED_ADMIN_EMAIL, firebaseAuthPassword);
+          if (rememberFast) localStorage.setItem('smd_fast_unlocked', 'true');
+          showToast('Signed in to Firebase Cloud');
+        } catch (err) {
+          if (err.code === 'auth/user-not-found' || err.code === 'auth/invalid-credential') {
+            try {
+              await createUserWithEmailAndPassword(
+                firebaseAuth,
+                AUTHORIZED_ADMIN_EMAIL,
+                firebaseAuthPassword
+              );
+              if (rememberFast) localStorage.setItem('smd_fast_unlocked', 'true');
+              showToast('Admin account provisioned & signed in');
+            } catch (createErr) {
+              // If account already exists via Google Sign-In, allow local verified session with cloud config
+              currentUser = {
+                uid: 'khala0934-admin',
+                name: AUTHORIZED_ADMIN_USERNAME,
+                email: AUTHORIZED_ADMIN_EMAIL
+              };
+              if (rememberFast) localStorage.setItem('smd_fast_unlocked', 'true');
+              localStorage.setItem('smd_session', JSON.stringify(currentUser));
+              await loadModulesFromStorage();
+              enterDashboard();
+              showToast(`Welcome back, ${AUTHORIZED_ADMIN_USERNAME}`);
+            }
+          } else {
+            showLoginError(err.message);
+          }
+        }
+      } else {
+        // Instant Authorized Admin Session
+        currentUser = {
+          uid: 'khala0934-admin',
+          name: AUTHORIZED_ADMIN_USERNAME,
+          email: AUTHORIZED_ADMIN_EMAIL
+        };
+        if (rememberFast) {
+          localStorage.setItem('smd_fast_unlocked', 'true');
+        } else {
+          localStorage.removeItem('smd_fast_unlocked');
+        }
+        localStorage.setItem('smd_session', JSON.stringify(currentUser));
+        await loadModulesFromStorage();
+        enterDashboard();
+        showToast(`Welcome back, ${AUTHORIZED_ADMIN_USERNAME}`);
+      }
+    };
+
+    window.handleGoogleLogin = async function () {
+      hideLoginError();
+      if (isFirebaseLive && firebaseAuth) {
+        try {
+          const provider = new GoogleAuthProvider();
+          provider.setCustomParameters({ login_hint: AUTHORIZED_ADMIN_EMAIL });
+          const result = await signInWithPopup(firebaseAuth, provider);
+          const signedEmail = (result.user?.email || '').toLowerCase().trim();
+
+          if (signedEmail !== AUTHORIZED_ADMIN_EMAIL) {
+            await signOut(firebaseAuth);
+            showLoginError(`Access Denied: Only ${AUTHORIZED_ADMIN_EMAIL} is authorized as Admin.`);
+            return;
+          }
+          localStorage.setItem('smd_fast_unlocked', 'true');
+          showToast(`Verified Admin: ${AUTHORIZED_ADMIN_EMAIL}`);
+        } catch (err) {
+          showLoginError('Google Sign-In: ' + err.message);
+        }
+      } else {
+        // Local / Demo Mode: Sign in strictly as khala0934@gmail.com
+        currentUser = {
+          uid: 'khala0934-google-admin',
+          name: AUTHORIZED_ADMIN_USERNAME,
+          email: AUTHORIZED_ADMIN_EMAIL
+        };
+        localStorage.setItem('smd_fast_unlocked', 'true');
+        localStorage.setItem('smd_session', JSON.stringify(currentUser));
+        await loadModulesFromStorage();
+        enterDashboard();
+        showToast(`Signed in as ${AUTHORIZED_ADMIN_EMAIL}`);
+      }
+    };
+
+    window.handleLogout = async function () {
+      toggleProfileMenu(false);
+      if (isFirebaseLive && firebaseAuth) {
+        try {
+          await signOut(firebaseAuth);
+        } catch (e) {
+          console.error(e);
+        }
+      }
+      currentUser = null;
+      localStorage.removeItem('smd_session');
+      refreshSavedFastLoginBanner();
+      document.getElementById('page-dashboard').classList.add('hidden');
+      document.getElementById('page-dashboard').classList.remove('flex');
+      document.getElementById('page-login').classList.remove('hidden');
+      document.getElementById('page-login').classList.add('flex');
+      showToast('Signed out');
+    };
+
+    function refreshSavedFastLoginBanner() {
+      const box = document.getElementById('saved-fast-login-box');
+      if (!box) return;
+      const isSaved = localStorage.getItem('smd_fast_unlocked') === 'true';
+      box.classList.toggle('hidden', !isSaved);
+    }
+
+    function enterDashboard() {
+      document.getElementById('admin-display-name').textContent = currentUser?.name || 'Admin';
+      document.getElementById('admin-display-email').textContent = currentUser?.email || '';
+      document.getElementById('page-login').classList.add('hidden');
+      document.getElementById('page-login').classList.remove('flex');
+      document.getElementById('page-dashboard').classList.remove('hidden');
+      document.getElementById('page-dashboard').classList.add('flex');
+      renderModulesGrid();
+    }
+
+    window.toggleProfileMenu = function (forceState) {
+      const menu = document.getElementById('profile-dropdown');
+      if (typeof forceState === 'boolean') {
+        menu.classList.toggle('hidden', !forceState);
+      } else {
+        menu.classList.toggle('hidden');
+      }
+    };
+
+    // Close profile dropdown when clicking outside
+    document.addEventListener('click', (e) => {
+      const btn = document.getElementById('profile-menu-btn');
+      const menu = document.getElementById('profile-dropdown');
+      if (btn && menu && !btn.contains(e.target) && !menu.contains(e.target)) {
+        menu.classList.add('hidden');
+      }
+    });
+
+    // ---------------------------------------------------------
+    // 5. MODULE VAULT STORAGE (Firestore + LocalStorage Sync)
+    // ---------------------------------------------------------
+    async function loadModulesFromStorage() {
+      // 1. Try Firestore first if connected
+      if (isFirebaseLive && firebaseDb && currentUser) {
+        try {
+          const snap = await getDocs(collection(firebaseDb, 'smd_modules'));
+          if (!snap.empty) {
+            const loaded = [];
+            snap.forEach(d => loaded.push(d.data()));
+            loaded.sort((a, b) => (a.order ?? 99) - (b.order ?? 99));
+            modulesState = loaded;
+            localStorage.setItem('smd_modules_v1', JSON.stringify(modulesState));
+            return;
+          }
+        } catch (err) {
+          console.warn('Firestore read fallback to local:', err);
+        }
+      }
+
+      // 2. Fallback to LocalStorage or Default Modules
+      const localRaw = localStorage.getItem('smd_modules_v1');
+      if (localRaw) {
+        try {
+          modulesState = JSON.parse(localRaw);
+          return;
+        } catch {
+          // ignore parse error
+        }
+      }
+      modulesState = JSON.parse(JSON.stringify(DEFAULT_MODULES));
+      localStorage.setItem('smd_modules_v1', JSON.stringify(modulesState));
+    }
+
+    async function persistModulesToStorage() {
+      localStorage.setItem('smd_modules_v1', JSON.stringify(modulesState));
+      if (isFirebaseLive && firebaseDb && currentUser) {
+        try {
+          for (let i = 0; i < modulesState.length; i++) {
+            const mod = { ...modulesState[i], order: i };
+            await setDoc(doc(firebaseDb, 'smd_modules', mod.id), mod);
+          }
+        } catch (err) {
+          console.error('Firestore save error:', err);
+          showToast('Saved locally (Check Firestore Rules for cloud sync)');
+        }
+      }
+    }
+
+    // ---------------------------------------------------------
+    // 6. RENDER DASHBOARD 3x2 GRID (Matching Wireframe Page 2)
+    // ---------------------------------------------------------
+    function renderModulesGrid() {
+      const grid = document.getElementById('modules-grid');
+      const cardsHtml = modulesState.map((mod) => {
+        const iconSvg = ICONS[mod.icon] || ICONS.cube;
+        return `
+          <div
+            onclick="openModuleRunner('${mod.id}')"
+            role="button"
+            tabindex="0"
+            class="flat-card relative aspect-[1.28/1] p-5 flex flex-col items-center justify-center cursor-pointer select-none"
+          >
+            <!-- Subtle Online Code Edit Trigger after Login -->
+            <button
+              type="button"
+              onclick="event.stopPropagation(); openSourceEditor('${mod.id}')"
+              title="Edit Module Source Code"
+              class="absolute top-3 right-3 px-2.5 py-1 rounded-full bg-white/85 dark:bg-black/60 text-[11px] font-medium text-[#111827] dark:text-white flex items-center gap-1"
+            >
+              <svg class="w-3 h-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M12 20h9"></path>
+                <path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"></path>
+              </svg>
+              <span>Edit</span>
+            </button>
+
+            <div class="text-[#111827] dark:text-white mb-2.5">
+              ${iconSvg}
+            </div>
+            <span class="text-sm font-medium text-[#111827] dark:text-white text-center truncate max-w-full px-2">
+              ${escapeHtml(mod.title)}
+            </span>
+          </div>
+        `;
+      }).join('');
+
+      // Append the 6th Wireframe Card: "Add card"
+      const addCardHtml = `
+        <div
+          onclick="openAddCardModal()"
+          role="button"
+          tabindex="0"
+          class="flat-card relative aspect-[1.28/1] p-5 flex flex-col items-center justify-center cursor-pointer select-none"
+        >
+          <div class="text-[#111827] dark:text-white mb-2.5">
+            ${ICONS.plusBox}
+          </div>
+          <span class="text-sm font-medium text-[#111827] dark:text-white text-center">
+            Add card
+          </span>
+        </div>
+      `;
+
+      grid.innerHTML = cardsHtml + addCardHtml;
+    }
+
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    // ---------------------------------------------------------
+    // 7. SANDBOXED LIVE MODULE RUNNER & SmartDB BRIDGE
+    // ---------------------------------------------------------
+    function injectThemeAndBridge(rawCode) {
+      const isDark = document.documentElement.classList.contains('dark');
+      const themed = rawCode
+        .replace(/__BG__/g, isDark ? '#000000' : '#FFFFFF')
+        .replace(/__FG__/g, isDark ? '#FFFFFF' : '#111827')
+        .replace(/__CARD__/g, isDark ? '#1C1C1E' : '#EFEFEF')
+        .replace(/__INPUT__/g, isDark ? '#141414' : '#FFFFFF')
+        .replace(/__ACCENT__/g, isDark ? '#FFFFFF' : '#0084FF')
+        .replace(/__ACCENT_FG__/g, isDark ? '#000000' : '#FFFFFF');
+
+      // Bridge script allowing any custom box code to call window.SmartDB.get(col) & set(col, data)
+      const bridgeScript = `
+        <script>
+          window.SmartDB = {
+            get: function(collectionName) {
+              return new Promise((resolve) => {
+                const reqId = 'req_' + Math.random().toString(36).slice(2);
+                const handler = (ev) => {
+                  if (ev.data && ev.data.reqId === reqId) {
+                    window.removeEventListener('message', handler);
+                    resolve(ev.data.payload);
+                  }
+                };
+                window.addEventListener('message', handler);
+                window.parent.postMessage({ type: 'SMARTDB_GET', reqId, collectionName }, '*');
+              });
+            },
+            set: function(collectionName, payload) {
+              return new Promise((resolve) => {
+                const reqId = 'req_' + Math.random().toString(36).slice(2);
+                const handler = (ev) => {
+                  if (ev.data && ev.data.reqId === reqId) {
+                    window.removeEventListener('message', handler);
+                    resolve(true);
+                  }
+                };
+                window.addEventListener('message', handler);
+                window.parent.postMessage({ type: 'SMARTDB_SET', reqId, collectionName, payload }, '*');
+              });
+            }
+          };
+        <\/script>
+      `;
+
+      if (themed.includes('<head>')) {
+        return themed.replace('<head>', '<head>' + bridgeScript);
+      }
+      return bridgeScript + themed;
+    }
+
+    function loadIframeContent(iframeId, rawCode) {
+      const iframe = document.getElementById(iframeId);
+      iframe.srcdoc = injectThemeAndBridge(rawCode);
+    }
+
+    // Listen to SmartDB requests from inside Module Iframes and sync to Firestore + LocalStorage
+    window.addEventListener('message', async (event) => {
+      const data = event.data;
+      if (!data || !data.type) return;
+
+      if (data.type === 'SMARTDB_GET') {
+        const col = data.collectionName;
+        let result = null;
+
+        if (isFirebaseLive && firebaseDb && currentUser) {
+          try {
+            const snap = await getDoc(doc(firebaseDb, 'smd_collections', col));
+            if (snap.exists()) {
+              result = JSON.parse(snap.data().json || '[]');
+              localStorage.setItem('smd_data_' + col, JSON.stringify(result));
+            }
+          } catch (err) {
+            console.warn('Firestore collection read fallback:', err);
+          }
+        }
+
+        if (!result) {
+          try {
+            result = JSON.parse(localStorage.getItem('smd_data_' + col) || '[]');
+          } catch {
+            result = [];
+          }
+        }
+
+        event.source?.postMessage({ reqId: data.reqId, payload: result }, '*');
+      }
+
+      if (data.type === 'SMARTDB_SET') {
+        const col = data.collectionName;
+        const jsonStr = JSON.stringify(data.payload);
+        localStorage.setItem('smd_data_' + col, jsonStr);
+
+        if (isFirebaseLive && firebaseDb && currentUser) {
+          try {
+            await setDoc(doc(firebaseDb, 'smd_collections', col), {
+              json: jsonStr,
+              updatedAt: new Date().toISOString()
+            });
+          } catch (err) {
+            console.warn('Firestore collection write fallback:', err);
+          }
+        }
+
+        event.source?.postMessage({ reqId: data.reqId, ok: true }, '*');
+      }
+    });
+
+    window.openModuleRunner = function (moduleId) {
+      const mod = modulesState.find(m => m.id === moduleId);
+      if (!mod) return;
+      activeModuleId = moduleId;
+      document.getElementById('runner-title').textContent = mod.title;
+      document.getElementById('runner-icon-box').innerHTML = SMALL_ICONS[mod.icon] || SMALL_ICONS.cube;
+      loadIframeContent('module-runner-iframe', mod.code);
+      document.getElementById('module-runner-modal').classList.remove('hidden');
+    };
+
+    window.closeModuleRunner = function () {
+      document.getElementById('module-runner-modal').classList.add('hidden');
+      document.getElementById('module-runner-iframe').srcdoc = '';
+    };
+
+    window.switchRunnerToEditor = function () {
+      const id = activeModuleId;
+      closeModuleRunner();
+      if (id) openSourceEditor(id);
+    };
+
+    // ---------------------------------------------------------
+    // 8. ONLINE LIVE SOURCE CODE EDITOR (For Every Box)
+    // ---------------------------------------------------------
+    let editorSelectedIcon = 'cube';
+
+    window.openSourceEditor = function (moduleId) {
+      const mod = modulesState.find(m => m.id === moduleId);
+      if (!mod) return;
+      activeModuleId = moduleId;
+      editorSelectedIcon = mod.icon || 'cube';
+
+      document.getElementById('editor-heading').textContent = `Editing: ${mod.title}`;
+      document.getElementById('editor-card-title').value = mod.title;
+      document.getElementById('editor-source-textarea').value = mod.code;
+
+      // Show Delete button only for custom user-created cards
+      const delBtn = document.getElementById('delete-module-btn');
+      delBtn.classList.toggle('hidden', Boolean(mod.isCore));
+
+      renderEditorIconPicker();
+      runLivePreviewInEditor();
+      document.getElementById('source-editor-modal').classList.remove('hidden');
+    };
+
+    window.closeSourceEditor = function () {
+      document.getElementById('source-editor-modal').classList.add('hidden');
+      document.getElementById('editor-preview-iframe').srcdoc = '';
+    };
+
+    function renderEditorIconPicker() {
+      const container = document.getElementById('icon-picker-row');
+      container.innerHTML = Object.keys(SMALL_ICONS).map(key => {
+        const active = key === editorSelectedIcon;
+        return `
+          <button
+            type="button"
+            onclick="selectEditorIcon('${key}')"
+            class="w-9 h-9 rounded-full flex items-center justify-center ${
+              active
+                ? 'bg-[#0084FF] text-white dark:bg-white dark:text-black'
+                : 'bg-[#EFEFEF] dark:bg-[#1C1C1E] text-[#111827] dark:text-white'
+            }"
+          >
+            ${SMALL_ICONS[key]}
+          </button>
+        `;
+      }).join('');
+    }
+
+    window.selectEditorIcon = function (iconKey) {
+      editorSelectedIcon = iconKey;
+      renderEditorIconPicker();
+    };
+
+    window.runLivePreviewInEditor = function () {
+      const code = document.getElementById('editor-source-textarea').value;
+      loadIframeContent('editor-preview-iframe', code);
+    };
+
+    // Live auto-refresh preview with gentle debounce while typing
+    let previewDebounce = null;
+    document.getElementById('editor-source-textarea').addEventListener('input', () => {
+      clearTimeout(previewDebounce);
+      previewDebounce = setTimeout(() => {
+        window.runLivePreviewInEditor();
+      }, 650);
+    });
+
+    window.saveAndPublishModule = async function () {
+      const idx = modulesState.findIndex(m => m.id === activeModuleId);
+      if (idx === -1) return;
+
+      const newTitle = document.getElementById('editor-card-title').value.trim() || modulesState[idx].title;
+      const newCode = document.getElementById('editor-source-textarea').value;
+
+      modulesState[idx] = {
+        ...modulesState[idx],
+        title: newTitle,
+        icon: editorSelectedIcon,
+        code: newCode
+      };
+
+      await persistModulesToStorage();
+      renderModulesGrid();
+      document.getElementById('editor-heading').textContent = `Editing: ${newTitle}`;
+      runLivePreviewInEditor();
+      showToast(isFirebaseLive ? 'Published to Firebase Cloud' : 'Saved & Published');
+    };
+
+    window.resetCurrentModuleDefault = async function () {
+      const idx = modulesState.findIndex(m => m.id === activeModuleId);
+      if (idx === -1) return;
+      const def = DEFAULT_MODULES.find(d => d.id === activeModuleId);
+      if (!def) {
+        showToast('Custom card has no factory default');
+        return;
+      }
+      modulesState[idx] = JSON.parse(JSON.stringify(def));
+      document.getElementById('editor-card-title').value = def.title;
+      document.getElementById('editor-source-textarea').value = def.code;
+      editorSelectedIcon = def.icon;
+      renderEditorIconPicker();
+      runLivePreviewInEditor();
+      await persistModulesToStorage();
+      renderModulesGrid();
+      showToast('Restored default module code');
+    };
+
+    window.deleteCurrentModule = async function () {
+      const idx = modulesState.findIndex(m => m.id === activeModuleId);
+      if (idx === -1 || modulesState[idx].isCore) return;
+      modulesState.splice(idx, 1);
+      await persistModulesToStorage();
+      renderModulesGrid();
+      closeSourceEditor();
+      showToast('Module card removed');
+    };
+
+    window.setEditorMobileTab = function (tab) {
+      const codePane = document.getElementById('editor-code-pane');
+      const prevPane = document.getElementById('editor-preview-pane');
+      const btnCode = document.getElementById('tab-btn-code');
+      const btnPrev = document.getElementById('tab-btn-preview');
+
+      if (tab === 'code') {
+        codePane.classList.remove('hidden');
+        prevPane.classList.add('hidden');
+        btnCode.className = 'flex-1 py-2.5 text-xs font-semibold text-[#0084FF] dark:text-white border-b-2 border-[#0084FF] dark:border-white';
+        btnPrev.className = 'flex-1 py-2.5 text-xs font-medium text-[#6B7280] dark:text-[#9CA3AF]';
+      } else {
+        codePane.classList.add('hidden');
+        prevPane.classList.remove('hidden');
+        prevPane.classList.add('flex');
+        runLivePreviewInEditor();
+        btnPrev.className = 'flex-1 py-2.5 text-xs font-semibold text-[#0084FF] dark:text-white border-b-2 border-[#0084FF] dark:border-white';
+        btnCode.className = 'flex-1 py-2.5 text-xs font-medium text-[#6B7280] dark:text-[#9CA3AF]';
+      }
+    };
+
+    // ---------------------------------------------------------
+    // 9. ADD NEW CARD MODAL ("Add card" Box)
+    // ---------------------------------------------------------
+    window.openAddCardModal = function () {
+      selectedNewIcon = 'cube';
+      document.getElementById('new-card-title').value = '';
+      renderNewCardIcons();
+      document.getElementById('add-card-modal').classList.remove('hidden');
+    };
+
+    window.closeAddCardModal = function () {
+      document.getElementById('add-card-modal').classList.add('hidden');
+    };
+
+    function renderNewCardIcons() {
+      const container = document.getElementById('new-card-icons');
+      container.innerHTML = Object.keys(SMALL_ICONS).map(key => {
+        const active = key === selectedNewIcon;
+        return `
+          <button
+            type="button"
+            onclick="selectNewCardIcon('${key}')"
+            class="h-11 rounded-2xl flex items-center justify-center ${
+              active
+                ? 'bg-[#0084FF] text-white dark:bg-white dark:text-black'
+                : 'bg-[#EFEFEF] dark:bg-[#1C1C1E] text-[#111827] dark:text-white'
+            }"
+          >
+            ${SMALL_ICONS[key]}
+          </button>
+        `;
+      }).join('');
+    }
+
+    window.selectNewCardIcon = function (key) {
+      selectedNewIcon = key;
+      renderNewCardIcons();
+    };
+
+    window.handleCreateNewCard = async function (e) {
+      e.preventDefault();
+      const title = document.getElementById('new-card-title').value.trim();
+      const templateType = document.getElementById('new-card-template').value;
+      if (!title) return;
+
+      const id = 'mod_' + Date.now();
+      const starterCode = templateType === 'crud'
+        ? buildStarterCrudCode(title, id)
+        : buildStarterBlankCode(title);
+
+      const newMod = {
+        id,
+        title,
+        icon: selectedNewIcon,
+        isCore: false,
+        code: starterCode
+      };
+
+      modulesState.push(newMod);
+      await persistModulesToStorage();
+      renderModulesGrid();
+      closeAddCardModal();
+      openSourceEditor(id);
+      showToast(`Created "${title}"`);
+    };
+
+    function buildStarterCrudCode(title, collectionId) {
+      return `<!DOCTYPE html>
+<html>
+<head>
+  <title>${title}</title>
+  ${SHARED_IFRAME_STYLES}
+</head>
+<body>
+  <div class="max-w-3xl mx-auto">
+    <h1 class="text-xl font-semibold mb-1">${title}</h1>
+    <p class="text-xs opacity-60 mb-5">កត់ត្រាទិន្នន័យថ្មី និងរក្សាទុកដោយស្វ័យប្រវត្តិ</p>
+
+    <form onsubmit="addItem(event)" class="card p-4 mb-5 flex flex-col sm:flex-row gap-3">
+      <input id="item-title" type="text" placeholder="បញ្ចូលឈ្មោះ ឬបរិយាយ..." required class="input-pill" />
+      <input id="item-value" type="text" placeholder="តម្លៃ ឬចំណាំ..." class="input-pill" />
+      <button type="submit" class="btn-primary shrink-0">រក្សាទុក</button>
+    </form>
+
+    <div id="items-list" class="space-y-2.5"></div>
+  </div>
+
+  <script>
+    let items = [];
+    async function load() {
+      const saved = await window.SmartDB.get('${collectionId}');
+      items = Array.isArray(saved) ? saved : [];
+      render();
+    }
+    async function addItem(e) {
+      e.preventDefault();
+      const name = document.getElementById('item-title').value.trim();
+      const note = document.getElementById('item-value').value.trim();
+      items.unshift({ id: Date.now(), name, note });
+      await window.SmartDB.set('${collectionId}', items);
+      e.target.reset();
+      render();
+    }
+    async function delItem(id) {
+      items = items.filter(i => i.id !== id);
+      await window.SmartDB.set('${collectionId}', items);
+      render();
+    }
+    function render() {
+      document.getElementById('items-list').innerHTML = items.map(i => \`
+        <div class="card p-4 flex items-center justify-between">
+          <div>
+            <div class="font-medium text-sm">\${i.name}</div>
+            <div class="text-xs opacity-60">\${i.note || ''}</div>
+          </div>
+          <button onclick="delItem(\${i.id})" class="text-xs text-red-500 font-medium">លុប</button>
+        </div>
+      \`).join('') || '<p class="text-xs opacity-50 text-center py-6">មិនទាន់មានទិន្នន័យនៅឡើយទេ</p>';
+    }
+    load();
+  <\/script>
+</body>
+</html>`;
+    }
+
+    function buildStarterBlankCode(title) {
+      return `<!DOCTYPE html>
+<html>
+<head>
+  <title>${title}</title>
+  ${SHARED_IFRAME_STYLES}
+</head>
+<body>
+  <div class="max-w-2xl mx-auto card p-8 text-center mt-8">
+    <h1 class="text-2xl font-semibold mb-2">${title}</h1>
+    <p class="text-sm opacity-70">អ្នកអាចកែប្រែកូដ HTML, CSS និង JavaScript នៅផ្នែកខាងឆ្វេងបានភ្លាមៗ។</p>
+  </div>
+</body>
+</html>`;
+    }
+
+    // ---------------------------------------------------------
+    // 10. FIREBASE CONFIG MODAL & GITHUB PAGES EXPORT
+    // ---------------------------------------------------------
+    window.openFirebaseConfigModal = function () {
+      const existing = getStoredFirebaseConfig();
+      document.getElementById('firebase-config-input').value = existing
+        ? JSON.stringify(existing, null, 2)
+        : '';
+      document.getElementById('firebase-config-modal').classList.remove('hidden');
+    };
+
+    window.closeFirebaseConfigModal = function () {
+      document.getElementById('firebase-config-modal').classList.add('hidden');
+    };
+
+    window.saveFirebaseConfig = function () {
+      const raw = document.getElementById('firebase-config-input').value.trim();
+      if (!raw) {
+        showToast('Please paste your Firebase config object');
+        return;
+      }
+
+      try {
+        // Support both strict JSON and JS object syntax copied from Firebase Console
+        const normalized = raw
+          .replace(/const\s+\w+\s*=\s*/, '')
+          .replace(/;$/, '')
+          .replace(/([{,]\s*)([a-zA-Z0-9_]+)\s*:/g, '$1"$2":')
+          .replace(/'/g, '"');
+        const parsed = JSON.parse(normalized);
+        if (!parsed.apiKey || !parsed.projectId) {
+          throw new Error('Missing apiKey or projectId');
+        }
+        localStorage.setItem('smd_firebase_config', JSON.stringify(parsed));
+        closeFirebaseConfigModal();
+        showToast('Firebase Config saved! Reloading...');
+        setTimeout(() => window.location.reload(), 800);
+      } catch (err) {
+        showToast('Invalid Config format: ' + err.message);
+      }
+    };
+
+    window.clearFirebaseConfig = function () {
+      localStorage.removeItem('smd_firebase_config');
+      closeFirebaseConfigModal();
+      showToast('Disconnected Firebase. Reloading...');
+      setTimeout(() => window.location.reload(), 700);
+    };
+
+    window.exportFullGitHubPackage = function () {
+      const cfg = getStoredFirebaseConfig();
+      let htmlSource = '<!DOCTYPE html>\n' + document.documentElement.outerHTML;
+      if (cfg) {
+        htmlSource = htmlSource.replace(
+          'const EMBEDDED_FIREBASE_CONFIG = null;',
+          `const EMBEDDED_FIREBASE_CONFIG = ${JSON.stringify(cfg)};`
+        );
+      }
+
+      const blob = new Blob([htmlSource], { type: 'text/html;charset=utf-8' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'index.html';
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+      showToast('Downloaded index.html ready for GitHub Pages!');
+    };
+
+    // ---------------------------------------------------------
+    // 11. BOOTSTRAP APPLICATION
+    // ---------------------------------------------------------
+    window.addEventListener('DOMContentLoaded', async () => {
+      initTheme();
+      refreshSavedFastLoginBanner();
+      const hasFirebase = initFirebaseService();
+
+      // Restore local session if verified as khala0934@gmail.com
+      if (!hasFirebase) {
+        const savedSession = localStorage.getItem('smd_session');
+        if (savedSession) {
+          try {
+            const parsed = JSON.parse(savedSession);
+            if ((parsed.email || '').toLowerCase() === AUTHORIZED_ADMIN_EMAIL) {
+              currentUser = parsed;
+              await loadModulesFromStorage();
+              enterDashboard();
+            } else {
+              localStorage.removeItem('smd_session');
+            }
+          } catch {
+            localStorage.removeItem('smd_session');
+          }
+        }
+      }
+    });
+  </script>
+</body>
+</html>
